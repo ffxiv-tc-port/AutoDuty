@@ -11,16 +11,16 @@ using ECommons.DalamudServices;
 namespace AutoDuty.Helpers
 {
     /// <summary>
-    /// 「跳過目前步驟」按鈕的路徑檔寫回。
-    /// 跳過的是「Wait(等待 N 毫秒)」步驟時,把已經等掉的時間寫回路徑檔,下次跑到這一步就不用再等那麼久。
+    /// 「跳過目前步驟」按鈕的等待時間記憶。
+    /// 跳過的是「Wait(等待 N 毫秒)」步驟時,把已經等掉的時間記進 <see cref="LearnedWaitStore"/>,下次跑到這一步就不用再等那麼久。
     /// </summary>
     internal static class StepSkipHelper
     {
         private const string ChatTag = "AutoDuty";
 
         /// <summary>
-        /// 把 <paramref name="elapsedMs"/> 寫回路徑檔中對應的 Wait 步驟。
-        /// 找不到唯一對應就整個不寫,只在聊天視窗說明原因 —— 寧可不改檔,也不要改錯步。
+        /// 把 <paramref name="elapsedMs"/> 記成路徑檔中對應 Wait 步驟的等待時間(路徑檔本身不改)。
+        /// 找不到唯一對應就整個不記,只在聊天視窗說明原因 —— 寧可不記,也不要記錯步。
         /// </summary>
         internal static void WriteBackWaitTime(int skippedIndex, PathAction step, int configuredMs, int elapsedMs)
         {
@@ -56,19 +56,24 @@ namespace AutoDuty.Helpers
                 }
 
                 string newValue = newMs.ToString(CultureInfo.InvariantCulture);
+                string fileName = Path.GetFileName(filePath);
 
-                pathFile.Actions[diskIndex].Arguments[0] = newValue;
+                if (LearnedWaitStore.BuildEntry(fileName, pathFile.Actions, diskIndex, newValue) is not { } entry)
+                {
+                    Fail("這一步沒有等待參數");
+                    return;
+                }
 
-                File.WriteAllText(filePath, JsonSerializer.Serialize(pathFile, BuildTab.jsonSerializerOptions));
+                LearnedWaitStore.Shared.Remember(entry);
 
                 // 記憶體裡的那一份也要跟著改。step 就是 Plugin.Actions[skippedIndex] 這個物件本身,而 LoadPath 只複製了 list
                 // (Actions = [.. path.Actions]),元素還是 ContentPathsManager 快取的 DutyPath.Actions 裡的同一批 PathAction
                 // ⇒ 改這一個物件,執行中的清單與路徑快取會同時生效,這一輪 session 內再跑同一條路徑就是新值。
-                if (step.Arguments.Count > 0)
-                    step.Arguments[0] = newValue;
+                LearnedWaitStore.SetLearned(step, newValue);
 
                 string msg = "已跳過等待並把該步等待改為 " + Seconds(newMs) + " 秒（原 " + Seconds(configuredMs) + " 秒）";
-                Svc.Log.Information("[跳過步驟] " + msg + "，寫回檔案:" + filePath + "(步驟索引 執行中=" + skippedIndex + " 檔案=" + diskIndex + ")");
+                Svc.Log.Information("[跳過步驟] " + msg + "，記進 " + LearnedWaitStore.StoreFileName + "(路線檔不改):" + fileName +
+                                    "(步驟索引 執行中=" + skippedIndex + " 檔案=" + diskIndex + ",原值 " + entry.Original + "、第 " + entry.Ordinal + "/" + entry.Count + " 個)");
                 Svc.Chat.Print(msg, ChatTag);
             }
             catch (Exception ex)
@@ -154,11 +159,10 @@ namespace AutoDuty.Helpers
             return true;
         }
 
-        /// <summary>步驟身分:名稱、座標、第一個參數(等待毫秒)全部相同才算同一步。</summary>
+        /// <summary>步驟身分:名稱、座標、路徑檔裡原本的第一個參數(等待毫秒)全部相同才算同一步;疊上去的學到值不算身分。</summary>
         private static bool SameStep(PathAction a, PathAction b) =>
             a.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase) &&
             a.Position == b.Position &&
-            a.Arguments.Count > 0 && b.Arguments.Count > 0 &&
-            a.Arguments[0] == b.Arguments[0];
+            LearnedWaitStore.OriginalArg0(a) is { } x && x == LearnedWaitStore.OriginalArg0(b);
     }
 }

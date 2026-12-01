@@ -283,6 +283,9 @@ namespace AutoDuty.Managers
 
                             pathFile = JsonSerializer.Deserialize<PathFile>(json, BuildTab.jsonSerializerOptions);
 
+                            if (pathFile != null)
+                                LearnedWaitStore.ApplyShared(FileName, pathFile.Actions);
+
                             RevivalFound = PathFile.Actions.Any(x => x.Tag.HasFlag(ActionTag.Revival));
                             W2WFound     = PathFile.Actions.Any(x => x.Tag.HasFlag(ActionTag.W2W));
                             
