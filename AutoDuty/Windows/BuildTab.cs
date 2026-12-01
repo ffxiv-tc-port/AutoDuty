@@ -512,11 +512,7 @@ namespace AutoDuty.Windows
                             }
                         }
 
-                        item.Value.GetCustomText(item.Index).ForEach(x =>
-                                                                     {
-                                                                         ImGui.SameLine(0, 0);
-                                                                         ImGui.TextColored(x.color, x.text);
-                                                                     });
+                        item.Value.DrawCustomTextSegments(item.Index, false);
                         ImGui.PopStyleColor();
                     }
 

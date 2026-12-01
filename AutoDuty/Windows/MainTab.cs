@@ -233,9 +233,13 @@ namespace AutoDuty.Windows
 
                         if ((VNavmesh_IPCSubscriber.IsEnabled || Plugin.Configuration.UsingAlternativeMovementPlugin) && (BossMod_IPCSubscriber.IsEnabled || Plugin.Configuration.UsingAlternativeBossPlugin) && (ReflectionHelper.RotationSolver_Reflection.RotationSolverEnabled || BossMod_IPCSubscriber.IsEnabled || Plugin.Configuration.UsingAlternativeRotationPlugin))
                         {
-                            foreach (var item in Plugin.Actions.Select((Value, Index) => (Value, Index)))
+                            var actions = Plugin.Actions;
+                            for (int index = 0; index < actions.Count; index++)
                             {
-                                item.Value.DrawCustomText(item.Index, () => ItemClicked(item));
+                                // 點擊在整列畫完才處理：顏色在列首就定了，結果與逐段當場處理相同，且不必每列配一個委派。
+                                ImGui.NewLine();
+                                if (actions[index].DrawCustomTextSegments(index, true))
+                                    ItemClicked((actions[index], index));
                                 //var text = item.Value.Name.StartsWith("<--", StringComparison.InvariantCultureIgnoreCase) ? item.Value.Note : $"{item.Value.ToCustomString()}";
                                 ////////////////////////////////////////////////////////////////
                             }

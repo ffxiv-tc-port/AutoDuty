@@ -410,6 +410,13 @@ namespace AutoDuty.Data
         {
             return parameter.Any(enu => instance.HasFlag(enu));
         }
+
+        // 一到三個旗標的多載不配 params 陣列與閉包（每幀繪製路徑會呼叫）；判斷與上面逐一 HasFlag 相同。
+        public static bool HasAnyFlag<T>(this T instance, T a) where T : Enum => instance.HasFlag(a);
+
+        public static bool HasAnyFlag<T>(this T instance, T a, T b) where T : Enum => instance.HasFlag(a) || instance.HasFlag(b);
+
+        public static bool HasAnyFlag<T>(this T instance, T a, T b, T c) where T : Enum => instance.HasFlag(a) || instance.HasFlag(b) || instance.HasFlag(c);
     }
 
     public static class JobWithRoleHelper

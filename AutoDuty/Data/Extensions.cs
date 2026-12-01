@@ -13,14 +13,36 @@ namespace AutoDuty.Data
         public static void DrawCustomText(this PathAction pathAction, int index, Action? clickedAction)
         {
             ImGui.NewLine();
-            GetCustomText(pathAction, index).ForEach(x => TextClicked(x.color, x.text, clickedAction));
+            if (DrawCustomTextSegments(pathAction, index, clickedAction != null))
+                clickedAction!();
         }
 
-        public static List<(Vector4 color, string text)> GetCustomText(this PathAction pathAction, int index)
+        /// <summary>
+        /// 畫一列路徑步驟的文字段（每段前 <c>SameLine(0, 0)</c>）；<paramref name="clickable"/> 時回傳這一幀是否被左鍵點到（且 Stage 為 0）。
+        /// 文字段取自 <see cref="CustomTextCache"/>，步驟內容沒變就不重組字串。
+        /// </summary>
+        public static bool DrawCustomTextSegments(this PathAction pathAction, int index, bool clickable)
+        {
+            List<(Vector4 color, string text)> segments = CustomTextCache.Get(pathAction, index == Plugin.Indexer);
+            bool clicked = false;
+            for (int i = 0; i < segments.Count; i++)
+            {
+                ImGui.SameLine(0, 0);
+                ImGui.TextColored(segments[i].color, segments[i].text);
+                if (clickable && ImGui.IsItemClicked(ImGuiMouseButton.Left) && Plugin.Stage == 0)
+                    clicked = true;
+            }
+            return clicked;
+        }
+
+        public static List<(Vector4 color, string text)> GetCustomText(this PathAction pathAction, int index) => BuildCustomText(pathAction, index == Plugin.Indexer);
+
+        /// <summary>組一列的文字段（每次都新配置）。<paramref name="isCurrent"/>＝這一步是目前執行到的那一步。</summary>
+        internal static List<(Vector4 color, string text)> BuildCustomText(PathAction pathAction, bool isCurrent)
         {
             List<(Vector4 color, string text)> results = [];
 
-            var v4 = index == Plugin.Indexer ? new Vector4(0, 255, 255, 1) : (pathAction.Name.StartsWith("<--", StringComparison.InvariantCultureIgnoreCase) ? new Vector4(0, 255, 0, 1) : new Vector4(255, 255, 255, 1));
+            var v4 = isCurrent ? new Vector4(0, 255, 255, 1) : (pathAction.Name.StartsWith("<--", StringComparison.InvariantCultureIgnoreCase) ? new Vector4(0, 255, 0, 1) : new Vector4(255, 255, 255, 1));
 
             if (pathAction.Tag.HasFlag(ActionTag.Comment))
             {
@@ -29,7 +51,7 @@ namespace AutoDuty.Data
             }
             if (!pathAction.Tag.HasAnyFlag(ActionTag.Revival) && pathAction.Tag != ActionTag.None)
             {
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), $"{pathAction.Tag}"));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), $"{pathAction.Tag}"));
                 results.Add((v4, "|"));
             }
             results.Add((v4, $"{pathAction.Name}"));
@@ -43,44 +65,36 @@ namespace AutoDuty.Data
             if (!pathAction.Note.IsNullOrEmpty())
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(0, 1, 0, 1), $"{pathAction.Note}"));
+                results.Add((isCurrent ? v4 : new(0, 1, 0, 1), $"{pathAction.Note}"));
             }
             // 旗標會改變這一步的行為,和條件一樣要在列上看得見。
             if (pathAction.Flags != PathActionFlags.None)
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), pathAction.Flags.ToCustomString()));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), pathAction.Flags.ToCustomString()));
             }
             // 有條件的步驟會被整步跳過,這件事必須在列上看得見,不能只藏在 tooltip 或 log 裡。
             foreach (PathActionCondition condition in pathAction.Conditions)
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), condition.Describe()));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), condition.Describe()));
             }
             if (pathAction.ConditionsWhile.Count != 0)
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), $"持續:{string.Join(" & ", pathAction.ConditionsWhile.Select(c => c.Describe()))}"));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), $"持續:{string.Join(" & ", pathAction.ConditionsWhile.Select(c => c.Describe()))}"));
             }
             if (pathAction.ConditionsUntil.Count != 0)
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), $"直到:{string.Join(" & ", pathAction.ConditionsUntil.Select(c => c.Describe()))}"));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), $"直到:{string.Join(" & ", pathAction.ConditionsUntil.Select(c => c.Describe()))}"));
             }
             if (pathAction.HoldPosition)
             {
                 results.Add((v4, "|"));
-                results.Add((index == Plugin.Indexer ? v4 : new(1, 165 / 255f, 0, 1), "站定:等待時暫停 BMR 閃避"));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), "站定:等待時暫停 BMR 閃避"));
             }
             return results;
-        }
-
-        private static void TextClicked(Vector4 col, string text, Action? clicked)
-        {
-            ImGui.SameLine(0, 0);
-            ImGui.TextColored(col, text);
-            if (clicked != null && ImGui.IsItemClicked(ImGuiMouseButton.Left) && Plugin.Stage == 0)
-                clicked();
         }
 
         public static string ToCustomString(this Enum T) => T.ToString().Replace("_", " ") ?? "";
