@@ -537,8 +537,10 @@ namespace AutoDuty.Windows
 
                     if (_duplicateItem)
                     {
-                        Plugin.Actions.Insert(_duplicateItemIndex, Plugin.Actions[_duplicateItemIndex.JSONClone()]);
+                        // 先清旗標：複製擲例外時不會每幀重擲。插入的必須是獨立物件，否則改一列兩列一起變。
                         _duplicateItem = false;
+                        if ((uint)_duplicateItemIndex < (uint)Plugin.Actions.Count)
+                            Plugin.Actions.Insert(_duplicateItemIndex, Plugin.Actions[_duplicateItemIndex].DeepClone(jsonSerializerOptions));
                     }
                 }
                 else

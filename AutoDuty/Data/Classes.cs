@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace AutoDuty.Data
@@ -181,6 +182,12 @@ namespace AutoDuty.Data
             [JsonConverter(typeof(JsonStringEnumConverter))]
             [JsonPropertyName("flags")]
             public PathActionFlags Flags { get; set; } = PathActionFlags.None;
+
+            /// <summary>深複本：用存路線檔的同一套序列化往返，條件（多型）與所有清單都是新物件。</summary>
+            /// <remarks>不用 ECommons <c>JSONClone</c>：那是 Newtonsoft，不認本型別的 STJ 屬性，抽象條件型別也建不出來。</remarks>
+            public PathAction DeepClone(JsonSerializerOptions options) =>
+                JsonSerializer.Deserialize<PathAction>(JsonSerializer.Serialize(this, options), options)
+                ?? throw new JsonException("PathAction 往返序列化得到 null");
         }
 
         public class PathFileMetaData
