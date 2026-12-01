@@ -53,6 +53,7 @@ namespace AutoDuty.Windows
         private static          bool                     _duplicateItem      = false;
         private static          int                      _duplicateItemIndex = -1;
         private static          ActionTag                _actionTag;
+        private static          PathActionFlags          _actionFlags;
         private static readonly ActionTag[]              _actionTags           = [ActionTag.None, ActionTag.Synced, ActionTag.Unsynced, ActionTag.W2W, ActionTag.Treasure];
         public static readonly  JsonSerializerOptions    jsonSerializerOptions = new() { WriteIndented = true, IgnoreReadOnlyProperties = true, IncludeFields = true, PropertyNameCaseInsensitive = true };
 
@@ -141,6 +142,7 @@ namespace AutoDuty.Windows
                         _comment = item.Item1.Equals("<-- Comment -->", StringComparison.InvariantCultureIgnoreCase);
                         _position = Player.Available ? Player.Position : Vector3.Zero;
                         _actionTag = ActionTag.None;
+                        _actionFlags = PathActionFlags.None;
                         switch (item.Item1)
                         {
                             case "<-- Comment -->":
@@ -425,15 +427,14 @@ namespace AutoDuty.Windows
 
             if (_action != null && !_comment)
             {
-                // _action 在「修改既有步驟」時就是清單裡那個物件,所以直接改它的旗標即可;
-                // 新增步驟時 _action 是 DrawAddActionUIPopup 之前就建好的實例,同樣有效。
-                bool noPartyCoherency = _action.Flags.HasFlag(PathActionFlags.NoPartyCoherency);
+                // 和其他欄位一樣先暫存、按「新增／修改」才寫回:修改既有步驟時 _action 就是清單裡那個物件,直接改會在關掉視窗不存時也生效。
+                bool noPartyCoherency = _actionFlags.HasFlag(PathActionFlags.NoPartyCoherency);
                 if (ImGui.Checkbox("Disable Party Coherency".Loc(), ref noPartyCoherency))
                 {
                     if (noPartyCoherency)
-                        _action.Flags |= PathActionFlags.NoPartyCoherency;
+                        _actionFlags |= PathActionFlags.NoPartyCoherency;
                     else
-                        _action.Flags &= ~PathActionFlags.NoPartyCoherency;
+                        _actionFlags &= ~PathActionFlags.NoPartyCoherency;
                 }
                 ImGuiHelper.HelpMarkerAllowWhenDisabled("This step will not ask BossMod AI to stay close to the tank.".Loc());
             }
@@ -482,6 +483,7 @@ namespace AutoDuty.Windows
                                 _addActionButton   = "Modify".Loc();
                                 _action            = item.Value;
                                 _actionTag         = item.Value.Tag;
+                                _actionFlags       = item.Value.Flags;
                             }
                         }
 
@@ -571,6 +573,7 @@ namespace AutoDuty.Windows
             _action = null;
             _comment = false;
             _actionTag = ActionTag.None;
+            _actionFlags = PathActionFlags.None;
         }
 
         private static void AddAction()
@@ -580,6 +583,7 @@ namespace AutoDuty.Windows
             _action.Name = _actionText;
             _action.Arguments = [.. _arguments];
             _action.Tag = _actionTag;
+            _action.Flags = _actionFlags;
             _action.Position = !_comment ? _position : Vector3.Zero;
             _action.Note = _comment && !_note.StartsWith("<--") && !_note.EndsWith("-->") ? $"<-- {_note} -->" : _note;
             if (_buildListSelected == -1)
