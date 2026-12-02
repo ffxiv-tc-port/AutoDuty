@@ -1281,18 +1281,21 @@ public static partial class ConfigTab
                                 }
                             }
                             
-                            if (!ImGui.BeginListBox("##CofferBlackList", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * Configuration.AutoOpenCoffersBlacklist.Count) + 5))) return;
-
-                            foreach (var item in Configuration.AutoOpenCoffersBlacklist)
+                            // 清單捲出畫面時 Begin 回 false：只跳過清單本身，不可 return（會跳過下面的 Unindent 與之後所有區段）。
+                            bool cofferListOpen = ImGui.BeginListBox("##CofferBlackList", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * Configuration.AutoOpenCoffersBlacklist.Count) + 5));
+                            if (cofferListOpen)
                             {
-                                ImGui.Selectable($"{item.Value}");
-                                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                                foreach (var item in Configuration.AutoOpenCoffersBlacklist)
                                 {
-                                    Configuration.AutoOpenCoffersBlacklist.Remove(item);
-                                    Configuration.Save();
+                                    ImGui.Selectable($"{item.Value}");
+                                    if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                                    {
+                                        Configuration.AutoOpenCoffersBlacklist.Remove(item);
+                                        Configuration.Save();
+                                    }
                                 }
+                                ImGui.EndListBox();
                             }
-                            ImGui.EndListBox();
                         }
                         
                         ImGui.Unindent();
@@ -1565,18 +1568,20 @@ public static partial class ConfigTab
                         }
                     }
                     ImGui.PopItemWidth();
-                    if (!ImGui.BeginListBox("##ItemList", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * Configuration.StopItemQtyItemDictionary.Count) + 5))) return;
-
-                    foreach (var item in Configuration.StopItemQtyItemDictionary)
+                    bool stopItemListOpen = ImGui.BeginListBox("##ItemList", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * Configuration.StopItemQtyItemDictionary.Count) + 5));
+                    if (stopItemListOpen)
                     {
-                        ImGui.Selectable($"{item.Value.Key} ({"Qty: ".Loc()}{item.Value.Value})");
-                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                        foreach (var item in Configuration.StopItemQtyItemDictionary)
                         {
-                            Configuration.StopItemQtyItemDictionary.Remove(item);
-                            Configuration.Save();
+                            ImGui.Selectable($"{item.Value.Key} ({"Qty: ".Loc()}{item.Value.Value})");
+                            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                            {
+                                Configuration.StopItemQtyItemDictionary.Remove(item);
+                                Configuration.Save();
+                            }
                         }
+                        ImGui.EndListBox();
                     }
-                    ImGui.EndListBox();
                     if (ImGui.Checkbox("Stop Looping Only When All Items Obtained".Loc(), ref Configuration.StopItemAll))
                         Configuration.Save();
                 }
@@ -1652,27 +1657,28 @@ public static partial class ConfigTab
                         Configuration.Save();
                     }
                 }
-                if (!ImGui.BeginListBox($"##CommandList{checkbox}", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * commands.Count) + 5))) 
-                    return;
-
-                var removeItem = false;
-                var removeAt   = 0;
-
-                foreach (var item in commands.Select((Value, Index) => (Value, Index)))
+                bool commandListOpen = ImGui.BeginListBox($"##CommandList{checkbox}", new System.Numerics.Vector2(ImGui.GetContentRegionAvail().X, (ImGui.GetTextLineHeightWithSpacing() * commands.Count) + 5));
+                if (commandListOpen)
                 {
-                    ImGui.Selectable($"{item.Value}##Selectable{checkbox}");
-                    if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                    var removeItem = false;
+                    var removeAt   = 0;
+
+                    foreach (var item in commands.Select((Value, Index) => (Value, Index)))
                     {
-                        removeItem = true;
-                        removeAt   = item.Index;
+                        ImGui.Selectable($"{item.Value}##Selectable{checkbox}");
+                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                        {
+                            removeItem = true;
+                            removeAt   = item.Index;
+                        }
                     }
+                    if (removeItem)
+                    {
+                        commands.RemoveAt(removeAt);
+                        Configuration.Save();
+                    }
+                    ImGui.EndListBox();
                 }
-                if (removeItem)
-                {
-                    commands.RemoveAt(removeAt);
-                    Configuration.Save();
-                }
-                ImGui.EndListBox();
                 ImGui.Unindent();
             }
         }
