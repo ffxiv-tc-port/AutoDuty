@@ -17,6 +17,31 @@ namespace AutoDuty.Helpers
     {
         internal static Dictionary<uint, Content> DictionaryContent { get; set; } = [];
 
+        /// <summary>現行資料片＝ExVersion 表最大列號；只讀一次並快取，讀不到退回 <see cref="CurrentExpansion.Fallback"/>。</summary>
+        internal static uint CurrentExVersion => CurrentExVersionLazy.Value;
+
+        private static readonly System.Lazy<uint> CurrentExVersionLazy = new(ReadCurrentExVersion);
+
+        private static uint ReadCurrentExVersion()
+        {
+            uint? max = null;
+            string reason = "表是空的";
+            try
+            {
+                max = CurrentExpansion.MaxRowId(Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.ExVersion>().Select(row => row.RowId));
+            }
+            catch (System.Exception ex)
+            {
+                reason = ex.Message;
+            }
+
+            if (max is { } value)
+                return value;
+
+            Svc.Log.Information($"[ContentHelper] ExVersion 表讀不到（{reason}），現行資料片退回 {CurrentExpansion.Fallback}");
+            return CurrentExpansion.Fallback;
+        }
+
         // 契約：索引＝GcArmyCapture 視窗的選項格（callback 11 直接送出），順序＝視窗順序（依等級），不可插入或附加在尾端。
         private static List<uint> ListGCArmyContent { get; set; } = [1245, 1039, 1041, 1042, 171, 172, 159, 160, 349, 362, 188, 1064, 1066, 430, 510];
         
@@ -184,7 +209,7 @@ namespace AutoDuty.Helpers
             unsync ??= Plugin.Configuration.Unsynced && Plugin.Configuration.DutyModeEnum.EqualsAny(DutyMode.Raid, DutyMode.Regular, DutyMode.Trial);
 
             if (unsync.Value)
-                if (content.ExVersion == 5)
+                if (content.ExVersion == CurrentExVersion)
                     return false;
 
             return true;
@@ -226,7 +251,7 @@ namespace AutoDuty.Helpers
 
             unsync ??= Plugin.Configuration.Unsynced && Plugin.Configuration.DutyModeEnum.EqualsAny(DutyMode.Raid, DutyMode.Regular, DutyMode.Trial);
 
-            if (unsync.Value && content.ExVersion == 5)
+            if (unsync.Value && content.ExVersion == CurrentExVersion)
                 return ("Unsynced is not supported for Dawntrail duties".Loc(), true);
 
             return ("Reason unknown".Loc(), false);
