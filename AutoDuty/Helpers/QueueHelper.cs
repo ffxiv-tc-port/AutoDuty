@@ -425,7 +425,17 @@ namespace AutoDuty.Helpers
 
                     break;
                 case DutyMode.Support:
-                    QueueSupport();
+                    // 只攔一般例外（AccessViolation 攔不到）；失敗就停，避免每 250 ms 重擲。
+                    try
+                    {
+                        QueueSupport();
+                    }
+                    catch (Exception ex)
+                    {
+                        Svc.Log.Warning($"Queue Helper - 劇情輔助器報名失敗，已停止：{ex}");
+                        Stop();
+                    }
+
                     break;
                 case DutyMode.Trust:
                     QueueTrust();
