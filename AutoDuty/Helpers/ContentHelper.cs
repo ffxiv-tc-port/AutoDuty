@@ -3,6 +3,7 @@ using ECommons.DalamudServices;
 using System.Collections.Generic;
 using System.Linq;
 using ECommons.GameFunctions;
+using ECommons.LanguageHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Data;
 
@@ -188,6 +189,47 @@ namespace AutoDuty.Helpers
 
             return true;
 
+        }
+
+        /// <summary>回傳 <see cref="CanRun"/> 第一個不成立的條件（已在地化），只給介面說明用。</summary>
+        /// <remarks>判斷順序與參數預設必須和 <see cref="CanRun"/> 一致（改一邊要同步另一邊）。
+        /// 條件全成立時回 Known=false 的「原因不明」，代表兩者已不同步。</remarks>
+        public static (string Text, bool Known) DescribeCannotRun(this Content content, short level = -1, bool? trust = null, bool trustCheckLevels = true, bool? unsync = null)
+        {
+            if ((Player.Available ? Player.Object.GetRole() : CombatRole.NonCombat) == CombatRole.NonCombat)
+                return ("Current job is not a combat job".Loc(), true);
+
+            if (!UIState.IsInstanceContentUnlocked(content.Id))
+                return ("Duty not unlocked yet".Loc(), true);
+
+            if (level < 0)
+                level = PlayerHelper.GetCurrentLevelFromSheet();
+
+            if (content.ClassJobLevelRequired > level)
+                return ("Requires level ?? (current ??)".Loc(content.ClassJobLevelRequired, level), true);
+            if (!ContentPathsManager.DictionaryPaths.ContainsKey(content.TerritoryType))
+                return ("No path file for this duty".Loc(), true);
+            ushort itemLevel = InventoryHelper.CurrentItemLevel;
+            if (content.ItemLevelRequired > itemLevel)
+                return ("Requires average item level ?? (current ??)".Loc(content.ItemLevelRequired, itemLevel), true);
+
+            trust ??= Plugin.Configuration.DutyModeEnum == DutyMode.Trust;
+            if (trust.Value)
+            {
+                if (!content.CanTrustRun(false))
+                    return ("Trust is not unlocked for this duty".Loc(), true);
+                if (!content.CanTrustRun(trustCheckLevels))
+                    return content.TrustMembers.Any(tm => tm is { LevelIsSet: false, Available: true })
+                        ? ("Trust member levels have not been read yet".Loc(), true)
+                        : ("Fewer than 3 Trust members at level ?? for your role".Loc(content.ClassJobLevelRequired), true);
+            }
+
+            unsync ??= Plugin.Configuration.Unsynced && Plugin.Configuration.DutyModeEnum.EqualsAny(DutyMode.Raid, DutyMode.Regular, DutyMode.Trial);
+
+            if (unsync.Value && content.ExVersion == 5)
+                return ("Unsynced is not supported for Dawntrail duties".Loc(), true);
+
+            return ("Reason unknown".Loc(), false);
         }
     }
 }

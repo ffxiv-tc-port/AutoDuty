@@ -1,5 +1,6 @@
 ﻿using AutoDuty.Helpers;
 using AutoDuty.IPC;
+using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
 using ECommons;
@@ -59,6 +60,23 @@ namespace AutoDuty.Windows
         // New search text field for filtering duties
         private static string _searchText = string.Empty;
 
+        // 「原因不明」＝DescribeCannotRun 與 CanRun 不同步；每個副本只記一次，hover 每幀都會進來。
+        private static readonly HashSet<uint> _unknownReasonLogged = [];
+
+        // 只在 hover 時呼叫，DescribeCannotRun 不在每幀對每列算。
+        private static void DrawDutyRowTooltip(Content content, bool canRun, short level)
+        {
+            using var tooltip = ImRaii.Tooltip();
+            if (!canRun)
+            {
+                var (reason, known) = content.DescribeCannotRun(level);
+                ImGui.TextColored(known ? ImGuiColors.DalamudOrange : ImGuiColors.DalamudGrey, reason);
+                if (!known && _unknownReasonLogged.Add(content.TerritoryType))
+                    Svc.Log.Information($"[AutoDuty] 副本清單：{content.Name} ({content.TerritoryType}) 不能執行，但 DescribeCannotRun 找不到原因（與 CanRun 不同步）");
+            }
+            ImGui.TextDisabled("TerritoryType: ??".Loc(content.TerritoryType));
+        }
+
         internal static void Draw()
         {
             if (MainWindow.CurrentTabName != "Main")
@@ -78,14 +96,8 @@ namespace AutoDuty.Windows
                 // Set the width of the search box to the calculated width
                 ImGui.SetNextItemWidth(inputMaxWidth);
                 
+                // 不就地改寫輸入框內容：比對端自己 Trim＋不分大小寫，使用者打的字照原樣留著。
                 ImGui.InputTextWithHint("##search", "Search duties...".Loc(), ref _searchText, (int)inputMaxLength);
-
-                // Apply filtering based on the search text
-                if (_searchText.Length > 0)
-                {
-                    // Trim and convert to lowercase for case-insensitive search
-                    _searchText = _searchText.Trim().ToLower();
-                }
             }
 
             static void DrawPathSelection()
@@ -539,13 +551,14 @@ namespace AutoDuty.Windows
                                     if (dictionary.Count > 0 && PlayerHelper.IsReady)
                                     {
                                         short level = PlayerHelper.GetCurrentLevelFromSheet();
+                                        string search = _searchText.Trim();
                                         foreach ((uint _, Content? content) in dictionary)
                                         {
-                                            // Apply search filter
-                                            if (!string.IsNullOrWhiteSpace(_searchText) && !content.Name.ToLower().Contains(_searchText))
-                                                continue;  // Skip duties that do not match the search text
+                                            if (search.Length > 0 && !content.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+                                                continue;
 
                                             bool canRun = content.CanRun(level);
+                                            bool rowHovered = false;
                                             using (ImRaii.Disabled(!canRun))
                                             {
                                                 if (Plugin.Configuration.HideUnavailableDuties && !canRun)
@@ -558,7 +571,7 @@ namespace AutoDuty.Windows
                                                     ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0, 1, 1, 1));
                                                 try
                                                 {
-                                                    if (ImGui.Selectable("L?? (??) ??".Loc(content.ClassJobLevelRequired, content.TerritoryType, content.Name), isSelected))
+                                                    if (ImGui.Selectable("L?? ??".Loc(content.ClassJobLevelRequired, content.Name), isSelected))
                                                     {
                                                         SelectedDuty = content;
 
@@ -591,7 +604,11 @@ namespace AutoDuty.Windows
                                                 {
                                                     // no-op: selection handled above
                                                 }
+                                                rowHovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
                                             }
+                                            // 停用區段結束後才畫，說明框才不會跟著變暗。
+                                            if (rowHovered)
+                                                DrawDutyRowTooltip(content, canRun, level);
                                         }
                                     }
                                     else
