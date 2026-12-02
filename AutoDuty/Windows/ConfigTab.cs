@@ -1636,7 +1636,7 @@ public static partial class ConfigTab
                 {
                     if (!curCommand.IsNullOrEmpty() && curCommand[0] == '/' && (ImGui.IsKeyDown(ImGuiKey.Enter) || ImGui.IsKeyDown(ImGuiKey.KeypadEnter)))
                     {
-                        Configuration.CustomCommandsPreLoop.Add(curCommand);
+                        commands.Add(curCommand);
                         curCommand = string.Empty;
                         Configuration.Save();
                     }
