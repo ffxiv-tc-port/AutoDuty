@@ -540,6 +540,8 @@ public class Configuration
     public bool       LootTreasure                   = true;
     public LootMethod LootMethodEnum                 = LootMethod.AutoDuty;
     public bool       LootBossTreasureOnly           = false;
+    // 互動目標是一般副本寶箱、而且遊戲已標成已開時，就把互動當作完成（Helpers/OpenedTreasureInteract）。
+    public bool       FinishInteractOnOpenedTreasure = true;
     public int        TreasureCofferScanDistance     = 25;
     public bool       RebuildNavmeshOnStuck          = true;
     public byte       RebuildNavmeshAfterStuckXTimes = 5;

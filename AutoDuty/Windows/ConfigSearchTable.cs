@@ -60,6 +60,7 @@ internal static class ConfigSearchTable
             ["Loot Treasure Coffers"],
             ["Select Method: "],
             ["Loot Boss Treasure Only", "AutoDuty will walk around non-boss chests, and only loot boss chests.\nNot all paths may accomodate."],
+            ["寶箱開了就不再互動、直接往下走##FinishInteractOnOpenedTreasure", "寶箱一開（自己或隊友開的都算），就把對它的互動當作完成、接著往下走。關掉＝舊行為：對著已開的寶箱每秒互動一次，直到寶箱約 5 秒後消失。只影響一般副本的寶箱，機關、門等其他互動對象不受影響。"],
             ["Minimum time before declared stuck (in ms)"],
             ["Escalate when stuck (jump, sidestep, skip step)", "When stuck, AutoDuty first re-issues the move, then jumps, then sidesteps, then skips the current step. Rebuilding the navmesh always runs last."],
             ["Jump after X stuck detections"],

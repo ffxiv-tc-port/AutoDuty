@@ -692,6 +692,10 @@ public static partial class ConfigTab
                         Configuration.Save();
 
                 ImGuiHelper.HelpMarkerAllowWhenDisabled("AutoDuty will walk around non-boss chests, and only loot boss chests.\nNot all paths may accomodate.".Loc());
+
+                if (ImGui.Checkbox("寶箱開了就不再互動、直接往下走##FinishInteractOnOpenedTreasure", ref Configuration.FinishInteractOnOpenedTreasure))
+                    Configuration.Save();
+                ImGuiHelper.HelpMarkerAllowWhenDisabled("寶箱一開（自己或隊友開的都算），就把對它的互動當作完成、接著往下走。關掉＝舊行為：對著已開的寶箱每秒互動一次，直到寶箱約 5 秒後消失。只影響一般副本的寶箱，機關、門等其他互動對象不受影響。");
                 ImGui.PopItemWidth();
                 ImGui.Unindent();
             }

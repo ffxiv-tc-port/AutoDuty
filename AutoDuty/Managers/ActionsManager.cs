@@ -868,8 +868,11 @@ namespace AutoDuty.Managers
 
         public void ClickTalk(PathAction action) => _taskManager.Enqueue(() => AddonHelper.ClickTalk(), "ClickTalk");
 
-        private unsafe bool InteractableCheck(IGameObject? gameObject)
+        private unsafe bool InteractableCheck(IGameObject? gameObject, OpenedTreasureInteract.Attempt attempt)
         {
+            if (attempt.StartMs < 0)
+                attempt.StartMs = Environment.TickCount64;
+
             if (Conditions.Instance()->Mounted || Conditions.Instance()->RidingPillion)
             {
                 Svc.Log.Debug("InteractableCheck: giving up, Mounted/RidingPillion");
@@ -907,6 +910,13 @@ namespace AutoDuty.Managers
                 return true;
             }
 
+            // 寶箱開了之後再互動也拿不到東西，舊行為會對著它每秒互動一次、直到它約 5 秒後消失。
+            if (Plugin.Configuration.FinishInteractOnOpenedTreasure && OpenedTreasureInteract.IsOpenedDungeonCoffer(gameObject))
+            {
+                OpenedTreasureInteract.LogFinished(gameObject, attempt);
+                return true;
+            }
+
             // 只快取 DataId 這個純量。傳進來的 gameObject 是呼叫端每幀用 ResolveObject
             // (依 GameObjectId 查表)重解出來的,所以此刻讀它的欄位是安全的;但不能把物件
             // 本身留到後續的幀——包裝是共用的、位址會被就地改寫。
@@ -939,6 +949,8 @@ namespace AutoDuty.Managers
                 if (VNavmesh_IPCSubscriber.Path_IsRunning())
                     VNavmesh_IPCSubscriber.Path_Stop();
                 InteractWithObject(target);
+                if (attempt.FirstInteractMs < 0)
+                    attempt.FirstInteractMs = Environment.TickCount64;
             }
 
             return false;
@@ -948,12 +960,13 @@ namespace AutoDuty.Managers
         private unsafe void Interactable(ulong? objectId)
         {
             _taskManager.Enqueue(() => BossMod_IPCSubscriber.SetMovement(false));
+            var attempt = new OpenedTreasureInteract.Attempt();
             // InteractableCheck 回 true ＝ 放棄。放棄時一定要清空
             // Action:CheckFinishing 只認 Action 是不是空字串來判斷「這步做完了沒」,漏清空
             // 會讓它白等一輪 60 秒逃生口才退本。這是唯一呼叫點,在這裡清等同於逐個分支清。
             _taskManager.Enqueue(() =>
                                  {
-                                     if (!InteractableCheck(ResolveObject(objectId)))
+                                     if (!InteractableCheck(ResolveObject(objectId), attempt))
                                          return false;
 
                                      Plugin.Action = "";
