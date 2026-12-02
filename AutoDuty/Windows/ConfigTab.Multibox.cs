@@ -54,9 +54,7 @@ public static partial class ConfigTab
 
         ImGui.Separator();
         ImGui.Spacing();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Multibox Settings".Loc(), ref multiboxHeaderSelected);
-
-        if (!multiboxHeaderSelected)
+        if (!SearchSectionHeader(ConfigSearchSection.Multibox, "Multibox Settings".Loc(), ref multiboxHeaderSelected))
             return;
 
         ImGui.Indent();

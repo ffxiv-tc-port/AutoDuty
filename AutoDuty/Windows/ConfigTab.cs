@@ -115,6 +115,8 @@ public static partial class ConfigTab
         if (MainWindow.CurrentTabName != "Config")
             MainWindow.CurrentTabName = "Config";
 
+        DrawSearchBox();
+
         // 有別的外掛正在用 IPC 覆寫設定時,這一頁顯示的是「覆寫後」的值,改了也會在覆寫結束時
         // 被還原掉 —— 這件事必須在頁面上看得見,不能只寫進 log。
         bool overridesActive = ConfigOverrideHelper.HasOverrides;
@@ -252,9 +254,7 @@ public static partial class ConfigTab
         //Start of Window & Overlay Settings
         ImGui.Spacing();
         ImGui.Separator();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Window & Overlay Settings".Loc(), ref overlayHeaderSelected);
-
-        if (overlayHeaderSelected == true)
+        if (SearchSectionHeader(ConfigSearchSection.Overlay, "Window & Overlay Settings".Loc(), ref overlayHeaderSelected))
         {
             if (ImGui.Checkbox("Show Overlay".Loc(), ref Configuration.showOverlay))
             {
@@ -343,9 +343,7 @@ public static partial class ConfigTab
         {
             ImGui.Separator();
             ImGui.Spacing();
-            ImGuiHelper.SectionHeaderAlwaysEnabled("Dev Settings", ref devHeaderSelected);
-
-            if (devHeaderSelected)
+            if (SearchSectionHeader(ConfigSearchSection.Dev, "Dev Settings", ref devHeaderSelected))
             {
                 if (ImGui.Checkbox("Update Paths on startup", ref ConfigurationMain.Instance.updatePathsOnStartup))
                     Configuration.Save();
@@ -465,9 +463,7 @@ public static partial class ConfigTab
         }
         ImGui.Spacing();
         ImGui.Separator();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Duty Config Settings".Loc(), ref dutyConfigHeaderSelected);
-
-        if (dutyConfigHeaderSelected == true)
+        if (SearchSectionHeader(ConfigSearchSection.DutyConfig, "Duty Config Settings".Loc(), ref dutyConfigHeaderSelected))
         {
             ImGui.Columns(2, "##DutyConfigHeaderColumns");
             if (ImGui.Checkbox("Auto Leave Duty in last loop".Loc(), ref Configuration.AutoExitDuty))
@@ -497,9 +493,7 @@ public static partial class ConfigTab
                 if (Wrath_IPCSubscriber.IsEnabled)
                 {
                     ImGui.Indent();
-                    ImGuiHelper.SectionHeaderAlwaysEnabled("> Wrath Combo Config Options <".Loc(), ref wrathSettingHeaderSelected);
-
-                    if (wrathSettingHeaderSelected)
+                    if (SearchSectionHeader(ConfigSearchSection.Wrath, "> Wrath Combo Config Options <".Loc(), ref wrathSettingHeaderSelected))
                     {
                         bool wrath_AutoSetupJobs = Configuration.Wrath_AutoSetupJobs;
                         if (ImGui.Checkbox("Auto setup jobs for autorotation".Loc(), ref wrath_AutoSetupJobs))
@@ -578,9 +572,7 @@ public static partial class ConfigTab
             if (Configuration.autoManageBossModAISettings)
             {
                 ImGui.Indent();
-                ImGuiHelper.SectionHeaderAlwaysEnabled("> BMAI Config Options <".Loc(), ref bmaiSettingHeaderSelected);
-            
-                if (bmaiSettingHeaderSelected == true)
+                if (SearchSectionHeader(ConfigSearchSection.Bmai, "> BMAI Config Options <".Loc(), ref bmaiSettingHeaderSelected))
                 {
                     if (ImGui.Button("Update Presets".Loc()))
                     {
@@ -783,9 +775,7 @@ public static partial class ConfigTab
 
 
 
-            ImGuiHelper.SectionHeaderAlwaysEnabled("> ?? Config <".Loc(PathIdentifiers.W2W), ref w2wSettingHeaderSelected);
-
-            if (w2wSettingHeaderSelected)
+            if (SearchSectionHeader(ConfigSearchSection.W2W, "> ?? Config <".Loc(PathIdentifiers.W2W), ref w2wSettingHeaderSelected))
             {
                 if(ImGui.Checkbox("Treat Unsync as W2W".Loc(), ref Configuration.TreatUnsyncAsW2W))
                     Configuration.Save();
@@ -811,9 +801,7 @@ public static partial class ConfigTab
             ImGuiHelper.HelpMarkerAllowWhenDisabled("AutoDuty will ignore your party makeup when queueing for duties\nThis is for Multi-Boxing Only\n*AutoDuty is not recommended to be used with other players*".Loc());
 
 
-            ImGuiHelper.SectionHeaderAlwaysEnabled("Advanced Config Options".Loc(), ref advModeHeaderSelected);
-
-            if (advModeHeaderSelected == true)
+            if (SearchSectionHeader(ConfigSearchSection.Advanced, "Advanced Config Options".Loc(), ref advModeHeaderSelected))
             {
                 if (ImGui.Checkbox("Using Alternative Rotation Plugin".Loc(), ref Configuration.UsingAlternativeRotationPlugin))
                     Configuration.Save();
@@ -832,9 +820,7 @@ public static partial class ConfigTab
         //Start of Pre-Loop Settings
         ImGui.Spacing();
         ImGui.Separator();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Pre-Loop Initialization Settings".Loc(), ref preLoopHeaderSelected);
-
-        if (preLoopHeaderSelected == true)
+        if (SearchSectionHeader(ConfigSearchSection.PreLoop, "Pre-Loop Initialization Settings".Loc(), ref preLoopHeaderSelected))
         {
             if (ImGui.Checkbox("Enable".Loc() + "###PreLoopEnable", ref Configuration.EnablePreLoopActions))
                 Configuration.Save();
@@ -1154,9 +1140,7 @@ public static partial class ConfigTab
         //Between Loop Settings
         ImGui.Spacing();
         ImGui.Separator();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Between Loop Settings".Loc(), ref betweenLoopHeaderSelected);
-
-        if (betweenLoopHeaderSelected == true)
+        if (SearchSectionHeader(ConfigSearchSection.BetweenLoop, "Between Loop Settings".Loc(), ref betweenLoopHeaderSelected))
         {
             ImGui.Columns(2, "##BetweenLoopHeaderColumns");
 
@@ -1496,8 +1480,7 @@ public static partial class ConfigTab
         //Loop Termination Settings
         ImGui.Spacing();
         ImGui.Separator();
-        ImGuiHelper.SectionHeaderAlwaysEnabled("Loop Termination Settings".Loc(), ref terminationHeaderSelected);
-        if (terminationHeaderSelected == true)
+        if (SearchSectionHeader(ConfigSearchSection.Termination, "Loop Termination Settings".Loc(), ref terminationHeaderSelected))
         {
             if (ImGui.Checkbox("Enable".Loc() + "###TerminationEnable", ref Configuration.EnableTerminationActions))
                 Configuration.Save();
