@@ -178,7 +178,7 @@ namespace AutoDuty.Helpers
                 Svc.Log.Debug("Queue Helper - Opening DawnStory");
                 RaptureAtkModule* raptureAtkModule = RaptureAtkModule.Instance();
                 if (raptureAtkModule != null)
-                    raptureAtkModule->OpenDawnStory(_content.Id);
+                    raptureAtkModule->OpenDawnStory(_content.RowId); // 參數是任務搜尋器條件 ID（同下方選取比對）
                 return;
             }
 
