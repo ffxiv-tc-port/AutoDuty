@@ -911,6 +911,8 @@ public sealed partial class AutoDuty : IDalamudPlugin
         DisposeStep("GitHubHelper.Dispose", GitHubHelper.Dispose);
         DisposeStep("SquadronOpener.Shutdown", () => SquadronOpener.Shutdown("插件卸載"));
         DisposeStep("StopAndResetALL", StopAndResetALL);
+        // 報名早已結束、但當時在排隊而暫緩的還原：卸載後沒人收尾，這裡做最後一次（仍在排隊就放棄）。
+        DisposeStep("QueueHelper.RestoreUnrestrictedParty", () => QueueHelper.RestoreUnrestrictedParty("插件卸載", final: true));
         DisposeStep("Framework.Update -= Framework_Update", () => Svc.Framework.Update -= Framework_Update);
         DisposeStep("Framework.Update -= ScheduleInvoker", () => Svc.Framework.Update -= SchedulerHelper.ScheduleInvoker);
         DisposeStep("FileSystemWatcher.Dispose", () => FileHelper.FileSystemWatcher.Dispose());

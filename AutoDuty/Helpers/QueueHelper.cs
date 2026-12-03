@@ -15,6 +15,7 @@ namespace AutoDuty.Helpers
 {
     using System;
     using AtkValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
+    using ConditionFlag = Dalamud.Game.ClientState.Conditions.ConditionFlag;
     using global::AutoDuty.Multibox;
     using static Data.Classes;
 
@@ -58,7 +59,117 @@ namespace AutoDuty.Helpers
             _turnedOnConfigMembers = false;
             _dutyMode = DutyMode.None;
 
+            RestoreUnrestrictedParty("報名結束", final: Plugin.Disposing);
             base.Stop();
+        }
+
+        private static readonly UnrestrictedPartyLedger UnrestrictedLedger = new();
+        private static bool _unrestrictedRestoreTickArmed;
+
+        /// <summary>
+        /// 把遊戲的「解除限制」改回 AutoDuty 改寫前的值（沒改過＝什麼都不做）。任何執行緒都可呼叫，讀寫只在框架執行緒。
+        /// 排隊中暫緩到離開排隊為止（不確定排隊期間遊戲會不會再讀這個欄位，所以不在排隊中改）；<paramref name="final"/>＝卸載中，不能暫緩就放棄。
+        /// </summary>
+        internal static void RestoreUnrestrictedParty(string reason, bool final = false)
+        {
+            if (Svc.Framework.IsInFrameworkUpdateThread)
+            {
+                RestoreUnrestrictedPartyOnFramework(reason, final);
+                return;
+            }
+
+            // 卸載期不排延遲工作：插件的 Run 卸載時不取消，回呼會跑在已卸載的組件上。
+            if (final || Svc.Framework.IsFrameworkUnloading)
+            {
+                Svc.Log.Information($"[解除限制] {reason}：不在框架執行緒上且正在卸載，略過還原遊戲的「解除限制」設定");
+                return;
+            }
+
+            _ = Svc.Framework.Run(() => RestoreUnrestrictedPartyOnFramework(reason, final));
+        }
+
+        private static void RestoreUnrestrictedPartyOnFramework(string reason, bool final)
+        {
+            try
+            {
+                if (!UnrestrictedLedger.HasPending)
+                {
+                    DisarmUnrestrictedRestoreTick();
+                    return;
+                }
+
+                if (Svc.Condition[ConditionFlag.InDutyQueue])
+                {
+                    if (!final && !Svc.Framework.IsFrameworkUnloading)
+                    {
+                        ArmUnrestrictedRestoreTick();
+                        return;
+                    }
+                    UnrestrictedLedger.Drop();
+                    DisarmUnrestrictedRestoreTick();
+                    Svc.Log.Information($"[解除限制] {reason}：仍在排隊中，遊戲的「解除限制」設定沒有改回");
+                    return;
+                }
+
+                DisarmUnrestrictedRestoreTick();
+                // 寫入端同樣先過這道才寫，這裡為空＝帳上的原值不可能是我們記的。
+                if (ContentsFinder.StaticAddressPointers.pInstance == null)
+                {
+                    UnrestrictedLedger.Drop();
+                    return;
+                }
+                ContentsFinder* contentsFinder = ContentsFinder.Instance();
+                if (contentsFinder == null)
+                {
+                    UnrestrictedLedger.Drop();
+                    return;
+                }
+
+                bool current = contentsFinder->IsUnrestrictedParty;
+                switch (UnrestrictedLedger.Settle(current, Svc.PlayerState.ContentId, out bool original))
+                {
+                    case UnrestrictedPartyLedger.Decision.Restore:
+                        contentsFinder->IsUnrestrictedParty = original;
+                        Svc.Log.Information($"[解除限制] {reason}：把遊戲的「解除限制」改回開跑前的值（{OnOff(original)}）");
+                        break;
+                    case UnrestrictedPartyLedger.Decision.ChangedByOthers:
+                        Svc.Log.Information($"[解除限制] {reason}：遊戲的「解除限制」已被改成{OnOff(current)}（不是 AutoDuty 寫的值），不改回");
+                        break;
+                    case UnrestrictedPartyLedger.Decision.OtherCharacter:
+                        Svc.Log.Information($"[解除限制] {reason}：已換角色或登出，不改回遊戲的「解除限制」設定");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                UnrestrictedLedger.Drop();
+                DisarmUnrestrictedRestoreTick();
+                Svc.Log.Warning($"[解除限制] {reason}：還原遊戲的「解除限制」設定失敗：{ex}");
+            }
+        }
+
+        private static string OnOff(bool value) => value ? "開" : "關";
+
+        private static void ArmUnrestrictedRestoreTick()
+        {
+            if (_unrestrictedRestoreTickArmed)
+                return;
+            Svc.Framework.Update += UnrestrictedRestoreTick;
+            _unrestrictedRestoreTickArmed = true;
+        }
+
+        private static void DisarmUnrestrictedRestoreTick()
+        {
+            if (!_unrestrictedRestoreTickArmed)
+                return;
+            Svc.Framework.Update -= UnrestrictedRestoreTick;
+            _unrestrictedRestoreTickArmed = false;
+        }
+
+        private static void UnrestrictedRestoreTick(IFramework _)
+        {
+            if (!Svc.Condition[ConditionFlag.InDutyQueue])
+                RestoreUnrestrictedPartyOnFramework("排隊結束", final: false);
         }
 
         private static Content? _content = null;
@@ -311,6 +422,8 @@ namespace AutoDuty.Helpers
             if (contentsFinder->IsUnrestrictedParty != Plugin.Configuration.Unsynced)
             {
                 Svc.Log.Debug("Queue Helper - Setting UnrestrictedParty");
+                UnrestrictedLedger.OnWrite(contentsFinder->IsUnrestrictedParty, Plugin.Configuration.Unsynced, Svc.PlayerState.ContentId);
+                DisarmUnrestrictedRestoreTick();
                 contentsFinder->IsUnrestrictedParty = Plugin.Configuration.Unsynced;
                 return;
             }
