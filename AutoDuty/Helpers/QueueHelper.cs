@@ -515,7 +515,8 @@ namespace AutoDuty.Helpers
 
         protected override void HelperUpdate(IFramework framework)
         {
-            if (_content == null || Plugin.InDungeon || Svc.ClientState.TerritoryType == _content?.TerritoryType)
+            // 只接受確認（_dutyMode＝None）時本來就沒有 _content：只在進副本或逾時才停。
+            if (Plugin.InDungeon || _dutyMode != DutyMode.None && (_content == null || Svc.ClientState.TerritoryType == _content?.TerritoryType))
                 Stop();
 
             // 刻意不對 Conditions.Instance() 判空:解不出位址是擲例外、不回 null,而且 Dalamud 自己的 Condition 服務靠同一個位址。
