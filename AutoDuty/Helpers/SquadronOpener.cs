@@ -89,13 +89,18 @@ namespace AutoDuty.Helpers
         private static long _pauseStartMs;
         private static int _pauses, _autoStarts;
         private static volatile bool _targetingOwned;
+        private static long _targetingOwnedAtMs;
         private static long _nextOwnedMs;
+
+        /// <summary>快照超過這麼久沒更新（框架更新卡住或一直擲例外）就當作 false。</summary>
+        private const long TargetingOwnedStaleMs = 1000;
 
         /// <summary>
         /// IPC <c>AutoDuty.SquadronTargetingOwned</c> 讀的快照（任何執行緒可讀）：冒險者小隊小怪路段的玩家目標由 AutoDuty 決定，
-        /// 外部自動選目標插件在玩家沒有目標時不要自己選。每 100 ms 在框架執行緒更新；首領戰期間為 false。
+        /// 外部自動選目標插件在玩家沒有目標時不要自己選。每 100 ms 在框架執行緒更新；首領戰、戰鬥中的 Action 段、快照過期時為 false。
         /// </summary>
-        internal static bool TargetingOwned => _targetingOwned;
+        internal static bool TargetingOwned =>
+            _targetingOwned && Environment.TickCount64 - System.Threading.Volatile.Read(ref _targetingOwnedAtMs) <= TargetingOwnedStaleMs;
 
         private static void UpdateTargetingOwned(long now)
         {
@@ -109,7 +114,10 @@ namespace AutoDuty.Helpers
                 SyncZone();
                 Classify(now);
             }
-            _targetingOwned = SquadronOpenerPlanner.TargetingOwned(enabled, running, _zoneIsSquadron, () => BossActive(), () => PlayerIsTank());
+            // Action 段（例：互動步驟遇怪改排 InCombatWait）戰鬥中 AutoDuty 不選目標，不能叫外部插件讓開。
+            var actionInCombat = Plugin.Stage == Stage.Action && PlayerHelper.InCombat;
+            _targetingOwned = !actionInCombat && SquadronOpenerPlanner.TargetingOwned(enabled, running, _zoneIsSquadron, () => BossActive(), () => PlayerIsTank());
+            System.Threading.Volatile.Write(ref _targetingOwnedAtMs, now);
         }
 
         /// <summary>要把 <paramref name="candidate"/> 設成玩家目標之前呼叫；回 true＝先不要設（號令先發中）。</summary>
