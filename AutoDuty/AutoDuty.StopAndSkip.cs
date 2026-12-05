@@ -1,10 +1,8 @@
 using System;
-using System.Numerics;
 using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Interface.Windowing;
 using Dalamud.Interface.ImGuiNotification;
-using Dalamud.Plugin.Services;
 using System.Collections.Generic;
 using System.IO;
 using ECommons;
@@ -12,10 +10,8 @@ using ECommons.DalamudServices;
 using ECommons.LanguageHelpers;
 using AutoDuty.Windows;
 using AutoDuty.IPC;
-using AutoDuty.External;
 using AutoDuty.Helpers;
 using ECommons.Throttlers;
-using Dalamud.Game.ClientState.Objects.Types;
 using System.Linq;
 using ECommons.GameFunctions;
 using ECommons.Automation;
@@ -34,10 +30,8 @@ using AutoDuty.Updater;
 
 namespace AutoDuty;
 
-using System.Text.RegularExpressions;
 using Dalamud.Utility.Numerics;
 using Data;
-using ECommons.Configuration;
 using ECommons.SimpleGui;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using Lumina.Excel.Sheets;

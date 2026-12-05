@@ -1,10 +1,8 @@
 using AutoDuty.Helpers;
 using AutoDuty.IPC;
-using global::AutoDuty.Multibox;
 using Dalamud.Interface;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ECommons;
 using ECommons.DalamudServices;
@@ -13,29 +11,23 @@ using ECommons.LanguageHelpers;
 using ECommons.MathHelpers;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using Dalamud.Bindings.ImGui;
-using Serilog.Events;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using static AutoDuty.Helpers.RepairNPCHelper;
-using static AutoDuty.Windows.ConfigTab;
 
 namespace AutoDuty.Windows;
 
 using Data;
-using ECommons.Configuration;
 using ECommons.ExcelServices;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using ECommons.UIHelpers.AtkReaderImplementations;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel.Sheets;
-using Newtonsoft.Json;
 using Properties;
-using System.IO;
 using System.Numerics;
-using System.Text;
 using ReflectionHelper = Helpers.ReflectionHelper;
 using Vector2 = FFXIVClientStructs.FFXIV.Common.Math.Vector2;
 

@@ -1,8 +1,6 @@
 ﻿using Dalamud.Plugin;
-using Dalamud.Plugin.Ipc.Exceptions;
 using ECommons.DalamudServices;
 using ECommons.EzIpcManager;
-using ECommons.IPC.Subscribers;
 using ECommons.IPC.Subscribers.AutoRetainer;
 using ECommons.IPC.Subscribers.BossMod;
 using ECommons.IPC.Subscribers.Gearsetter;
@@ -10,14 +8,11 @@ using ECommons.IPC.Subscribers.PandorasBox;
 using ECommons.IPC.Subscribers.Vnavmesh;
 using ECommons.IPC.Subscribers.YesAlready;
 using ECommons.Reflection;
-using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using WrathCombo.API;
 using ApiConfigOption = WrathCombo.API.Enum.AutoRotationConfigOption;
 using ApiDpsMode = WrathCombo.API.Enum.DPSRotationMode;
@@ -27,7 +22,6 @@ using ApiSetResult = WrathCombo.API.Enum.SetResult;
 
 namespace AutoDuty.IPC
 {
-    using System.ComponentModel;
     using ECommons.GameFunctions;
     using Helpers;
 

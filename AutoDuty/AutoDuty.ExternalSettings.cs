@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Interface.Windowing;
@@ -9,12 +8,9 @@ using System.Collections.Generic;
 using System.IO;
 using ECommons;
 using ECommons.DalamudServices;
-using ECommons.LanguageHelpers;
 using AutoDuty.Windows;
 using AutoDuty.IPC;
-using AutoDuty.External;
 using AutoDuty.Helpers;
-using ECommons.Throttlers;
 using Dalamud.Game.ClientState.Objects.Types;
 using System.Linq;
 using ECommons.GameFunctions;
@@ -27,17 +23,14 @@ using Dalamud.IoC;
 using System.Diagnostics;
 using Dalamud.Game.ClientState.Conditions;
 using AutoDuty.Properties;
-using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using AutoDuty.Updater;
 
 namespace AutoDuty;
 
-using System.Text.RegularExpressions;
 using Dalamud.Utility.Numerics;
 using Data;
-using ECommons.Configuration;
 using ECommons.SimpleGui;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using Lumina.Excel.Sheets;

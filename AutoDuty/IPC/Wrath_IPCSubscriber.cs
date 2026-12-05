@@ -1,7 +1,5 @@
-﻿using Dalamud.Plugin;
-using Dalamud.Plugin.Ipc.Exceptions;
+﻿using Dalamud.Plugin.Ipc.Exceptions;
 using ECommons.DalamudServices;
-using ECommons.EzIpcManager;
 using ECommons.IPC.Subscribers;
 using ECommons.IPC.Subscribers.AutoRetainer;
 using ECommons.IPC.Subscribers.BossMod;
@@ -14,7 +12,6 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
