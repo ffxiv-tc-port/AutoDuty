@@ -330,6 +330,11 @@ public sealed partial class AutoDuty
         StopStep("BossMod RestoreUserAIPreset", BossMod_IPCSubscriber.RestoreUserAIPreset);
         StopStep("BossMod RestoreBmrAIEnabled", () => BossMod_IPCSubscriber.RestoreBmrAIEnabled(null));
 
+        // helper 要在還原一般設定之前停：States 已清成 None，helper 的 Stop() 會再壓一次 YesAlready，
+        // 放在後面就變成「交回→又取得」，卸載時沒有下一幀的 HelperStopUpdate 可以再交回。
+        foreach (IActiveHelper helper in ActiveHelper.activeHelpers.ToArray())
+            StopStep($"{helper.GetType().Name}.StopIfRunning", helper.StopIfRunning);
+
         StopStep("SetGeneralSettings", () => SetGeneralSettings(true));
         if (rotationMayBeOurs && Configuration.AutoManageRotationPluginState && !Configuration.UsingAlternativeRotationPlugin)
             StopStep("SetRotationPluginSettings", () => SetRotationPluginSettings(false));
@@ -370,10 +375,6 @@ public sealed partial class AutoDuty
             if (DeathHelper.DeathState == PlayerLifeState.Revived)
                 StopStep("DeathHelper.Stop", DeathHelper.Stop);
         }
-
-        foreach (IActiveHelper helper in ActiveHelper.activeHelpers.ToArray())
-            StopStep($"{helper.GetType().Name}.StopIfRunning", helper.StopIfRunning);
-
 
         StopStep("Wrath_IPCSubscriber.Release", Wrath_IPCSubscriber.Release);
         Action = "";
