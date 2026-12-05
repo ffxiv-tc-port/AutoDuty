@@ -19,24 +19,6 @@ namespace AutoDuty.Helpers
         // What do you mean just (BindingFlags) 60 isn't great ?
         private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-        private static class YesAlready_Reflection
-        {
-            internal static bool IsEnabled => DalamudReflector.TryGetDalamudPlugin("YesAlready", out _, false, true);
-
-            internal static void SetPluginEnabled(bool trueFalse)
-            {
-                if (DalamudReflector.TryGetDalamudPlugin("YesAlready", out var pl, false, true))
-                    pl.GetFoP("Config").SetFoP("Enabled", trueFalse);
-            }
-
-            internal static bool GetPluginEnabled()
-            {
-                if (DalamudReflector.TryGetDalamudPlugin("YesAlready", out var pl, false, true))
-                    return (bool)pl.GetFoP("Config").GetFoP("Enabled");
-                else return false;
-            }
-        }
-
         internal static class RotationSolver_Reflection
         { 
             internal static bool RotationSolverEnabled => IPCSubscriber_Common.IsReady("RotationSolver");

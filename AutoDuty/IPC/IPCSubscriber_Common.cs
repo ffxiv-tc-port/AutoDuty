@@ -117,8 +117,6 @@ namespace AutoDuty.IPC
                                 "請連同這一行回報給開發者。");
         }
 
-        internal static Version Version(string pluginName) => DalamudReflector.TryGetDalamudPlugin(pluginName, out var dalamudPlugin, false, true) ? dalamudPlugin.GetType().Assembly.GetName().Version : new Version(0, 0, 0, 0);
-
         /// <summary>同一個端點的故障訊息重印間隔（毫秒）。</summary>
         private const long ProviderFaultLogIntervalMs = 10000;
 
