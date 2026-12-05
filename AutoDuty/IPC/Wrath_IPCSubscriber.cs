@@ -309,25 +309,18 @@ namespace AutoDuty.IPC
         {
             if (_pausedLease != null)
                 return null;
-            if (!Plugin.Configuration.AutoManageRotationPluginState || Plugin.Configuration.UsingAlternativeRotationPlugin)
-                return "AutoDuty 沒有在管輪替插件（「自動管理連段插件狀態」沒開，或用的是其他輪替插件）";
-            if (!IsEnabled)
-                return "Wrath Combo 沒有載入";
-            if (_curLease is not { } lease)
-                return "AutoDuty 還沒拿到 Wrath Combo 的租借";
-            if (!Plugin.RotationEngaged)
-                return "AutoDuty 目前沒有開著自動循環";
+            if (EngagedLeaseBlocker("AutoDuty 沒有在管輪替插件（「自動管理連段插件狀態」沒開，或用的是其他輪替插件）") is { } why)
+                return why;
+            var lease = _curLease!.Value;
             if (!GetAutoRotationState())
                 return "Wrath Combo 自動循環本來就是關的";
-            var result = FromApi(WrathSafe(() => WrathIPCWrapper.SetAutoRotationState(lease, false)));
-            if (result is SetResult.Okay or SetResult.OkayWorking)
+            var result = SetAutoRotationState(lease, false);
+            if (Accepted(result))
             {
                 _pausedLease = lease;
                 _pausedAtMs  = Environment.TickCount64;
                 return null;
             }
-            if (result == SetResult.InvalidLease)
-                _curLease = null;
             return $"Wrath Combo 沒接受暫停（{result}）";
         }
 
@@ -337,14 +330,42 @@ namespace AutoDuty.IPC
             if (_pausedLease is not { } lease)
                 return "沒有暫停中";
             _pausedLease = null;
+            if (RevertBlocker(lease) is { } why)
+                return why;
+            var result = SetAutoRotationState(lease, true);
+            return Accepted(result) ? "已恢復" : $"恢復回 {result}（AutoDuty 之後的「開自動循環」會再補開）";
+        }
+
+        /// <summary>暫停與暫改選目標共用的前提：AutoDuty 經自己的租約開著自動循環。回 null＝成立；否則回第一個不成立的原因（不重新註冊）。</summary>
+        private static string EngagedLeaseBlocker(string notManaged)
+        {
+            if (!Plugin.Configuration.AutoManageRotationPluginState || Plugin.Configuration.UsingAlternativeRotationPlugin)
+                return notManaged;
+            if (!IsEnabled)
+                return "Wrath Combo 沒有載入";
+            if (_curLease == null)
+                return "AutoDuty 還沒拿到 Wrath Combo 的租借";
+            if (!Plugin.RotationEngaged)
+                return "AutoDuty 目前沒有開著自動循環";
+            return null;
+        }
+
+        /// <summary>撤銷暫停或暫改時：回 null＝還能用 <paramref name="lease"/> 改回；否則回不改的原因。</summary>
+        private static string RevertBlocker(Guid lease)
+        {
             if (!IsEnabled)
                 return "Wrath Combo 沒有載入";
             if (_curLease != lease)
                 return "租借已失效，Wrath Combo 已回到使用者自己的設定";
-            var result = FromApi(WrathSafe(() => WrathIPCWrapper.SetAutoRotationState(lease, true)));
+            return null;
+        }
+
+        /// <summary>暫停／暫改類呼叫的結果：租約失效就丟掉手上的（刻意不像 <see cref="CheckResult"/> 那樣重新註冊）；回是否被接受。</summary>
+        private static bool Accepted(SetResult result)
+        {
             if (result == SetResult.InvalidLease)
                 _curLease = null;
-            return result is SetResult.Okay or SetResult.OkayWorking ? "已恢復" : $"恢復回 {result}（AutoDuty 之後的「開自動循環」會再補開）";
+            return result is SetResult.Okay or SetResult.OkayWorking;
         }
 
         /// <summary>首領戰有限時必殺目標時把 DPS 選目標暫改「手動」的租約；非 null＝改著。只在框架執行緒碰。</summary>
@@ -355,8 +376,6 @@ namespace AutoDuty.IPC
 
         /// <summary>呼叫端停止續約超過這麼久就改回原值（王戰結束、AutoDuty 停止、換領地、例外都走這條）。</summary>
         private const long ManualTargetingKeepAliveMs = 6000;
-
-        internal static bool ManualTargetingHeld => _manualTargetingLease != null;
 
         private static DPSRotationMode RoleDpsConfig() =>
             Plugin.CurrentPlayerItemLevelandClassJob.Value.GetCombatRole() == CombatRole.Tank ?
@@ -374,15 +393,7 @@ namespace AutoDuty.IPC
                 _manualTargetingRefreshMs = nowMs;
                 return;
             }
-            string skip = null;
-            if (!Plugin.Configuration.AutoManageRotationPluginState || Plugin.Configuration.UsingAlternativeRotationPlugin)
-                skip = "AutoDuty 沒有在管輪替插件";
-            else if (!IsEnabled)
-                skip = "Wrath Combo 沒有載入";
-            else if (_curLease == null)
-                skip = "AutoDuty 還沒拿到 Wrath Combo 的租借";
-            else if (!Plugin.RotationEngaged)
-                skip = "AutoDuty 目前沒有開著自動循環";
+            string skip = EngagedLeaseBlocker("AutoDuty 沒有在管輪替插件");
             var restore = RoleDpsConfig();
             if (skip == null && restore == DPSRotationMode.Manual)
                 skip = "DPS 選目標本來就是手動";
@@ -394,7 +405,7 @@ namespace AutoDuty.IPC
             }
             var lease  = _curLease!.Value;
             var result = SetAutoRotationConfigState(lease, AutoRotationConfigOption.DPSRotationMode, DPSRotationMode.Manual);
-            if (result is SetResult.Okay or SetResult.OkayWorking)
+            if (Accepted(result))
             {
                 _manualTargetingLease     = lease;
                 _manualTargetingRestore   = restore;
@@ -402,8 +413,6 @@ namespace AutoDuty.IPC
                 Svc.Log.Information($"[Boss] 有限時必殺目標：Wrath Combo 的 DPS 選目標暫改「手動」（原本 {restore}），只打 AutoDuty 選的目標");
                 return;
             }
-            if (result == SetResult.InvalidLease)
-                _curLease = null;
             if (ManualTargetingSkipLogged.Add("result:" + result))
                 Svc.Log.Information($"[Boss] Wrath Combo 沒接受把 DPS 選目標改成手動（{result}）");
         }
@@ -430,14 +439,10 @@ namespace AutoDuty.IPC
             if (_manualTargetingLease is not { } lease)
                 return "沒有改著";
             _manualTargetingLease = null;
-            if (!IsEnabled)
-                return "Wrath Combo 沒有載入";
-            if (_curLease != lease)
-                return "租借已失效，Wrath Combo 已回到使用者自己的設定";
+            if (RevertBlocker(lease) is { } why)
+                return why;
             var result = SetAutoRotationConfigState(lease, AutoRotationConfigOption.DPSRotationMode, _manualTargetingRestore);
-            if (result == SetResult.InvalidLease)
-                _curLease = null;
-            return result is SetResult.Okay or SetResult.OkayWorking ? "已改回" : $"改回時回 {result}";
+            return Accepted(result) ? "已改回" : $"改回時回 {result}";
         }
 
         internal static void SetAutoMode(bool on)
