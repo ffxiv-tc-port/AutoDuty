@@ -274,7 +274,7 @@ namespace AutoDuty.IPC
                     Register();
                     return false;
                 case SetResult.BlacklistedLease:
-                    Plugin.DisableRotationManagement();
+                    Plugin.DisableRotationManagement("Wrath Combo 拒絕 AutoDuty 的租借（列入黑名單）");
                     return false;
                 case SetResult.IPCDisabled:
                 case SetResult.Duplicate:
@@ -483,7 +483,7 @@ namespace AutoDuty.IPC
                 _curLease = RegisterForLeaseWithCallback("AutoDuty", "AutoDuty", null);
 
                 if (_curLease == null && IsEnabled)
-                    Plugin.DisableRotationManagement();
+                    Plugin.DisableRotationManagement("向 Wrath Combo 租借失敗（沒有回應或拒絕）");
             }
             return _curLease != null;
         }
@@ -493,7 +493,7 @@ namespace AutoDuty.IPC
             switch ((CancellationReason) reason)
             {
                 case CancellationReason.WrathUserManuallyCancelled:
-                    Plugin.DisableRotationManagement();
+                    Plugin.DisableRotationManagement("在 Wrath Combo 裡手動取消了 AutoDuty 的租借");
                     break;
                 case CancellationReason.LeaseePluginDisabled:
                 case CancellationReason.WrathPluginDisabled:

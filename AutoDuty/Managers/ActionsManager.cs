@@ -273,11 +273,13 @@ namespace AutoDuty.Managers
             }
         }
 
-        /// <summary>這一份設定要被真的改成 false 並存檔：不再還原，也撤銷存檔換值（否則存檔會寫回 OFF 之前的開）。</summary>
-        internal void ForgetRotationStepOverride(global::AutoDuty.Windows.Configuration config)
+        /// <summary>這一份設定要被真的改成 false 並存檔：不再還原，也撤銷存檔換值（否則存檔會寫回 OFF 之前的開）。回 true＝原本記著帳。</summary>
+        internal bool ForgetRotationStepOverride(global::AutoDuty.Windows.Configuration config)
         {
-            if (_rotationStepOverride.Forget(config))
-                ConfigOverrideHelper.UnregisterInternal(AutoManageRotationField, config);
+            if (!_rotationStepOverride.Forget(config))
+                return false;
+            ConfigOverrideHelper.UnregisterInternal(AutoManageRotationField, config);
+            return true;
         }
 
         /// <summary>

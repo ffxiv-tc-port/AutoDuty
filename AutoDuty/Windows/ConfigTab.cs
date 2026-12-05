@@ -468,7 +468,9 @@ public static partial class ConfigTab
             ImGui.Columns(1);
             if (ImGui.Checkbox("Auto Manage Rotation Plugin State".Loc(), ref Configuration.AutoManageRotationPluginState))
                 Configuration.Save();
-            ImGuiHelper.HelpMarkerAllowWhenDisabled("Autoduty will enable the Rotation Plugin at the start of each duty\n*Only if using Wrath Combo, Rotation Solver or BossMod AutoRotation\n**AutoDuty will try to use them in that order".Loc());
+            ImGuiHelper.HelpMarkerAllowWhenDisabled("Autoduty will enable the Rotation Plugin at the start of each duty\n*Only if using Wrath Combo, Rotation Solver or BossMod AutoRotation\n**AutoDuty will try to use them in that order".Loc()
+                + "\n\n這個選項開著、而且用的是 Wrath Combo 時才會做：冒險者小隊小怪路段先下號令時暫停 Wrath 自動循環、王戰切到限時必殺小怪時把 Wrath 的選目標暫改成手動。"
+                + "\nWrath Combo 拒絕或取消 AutoDuty 的租借時，AutoDuty 會把這個選項關掉並在聊天欄提示，要用請回來重新勾選。");
 
             ImGui.Separator();
             ImGui.AlignTextToFramePadding();

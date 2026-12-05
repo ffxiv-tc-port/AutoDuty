@@ -156,12 +156,20 @@ public sealed partial class AutoDuty
         }
     }
 
-    /// <summary>把「自動管理連段插件狀態」真的關掉並存檔（Wrath Combo 拒絕或取消租約時）。只在框架執行緒呼叫。</summary>
-    internal void DisableRotationManagement()
+    /// <summary>
+    /// 把「自動管理連段插件狀態」真的關掉並存檔（Wrath Combo 拒絕或取消租約時）。只在框架執行緒呼叫。
+    /// 從開變關（含路徑 Rotation OFF 暫時關著的）才記 Information 並在聊天欄提示一次；本來就關著＝只存檔、不吵。
+    /// </summary>
+    internal void DisableRotationManagement(string reason)
     {
-        _actions?.ForgetRotationStepOverride(Configuration);
+        bool pausedByPath = _actions?.ForgetRotationStepOverride(Configuration) ?? false;
+        bool wasOn = Configuration.AutoManageRotationPluginState || pausedByPath;
         Configuration.AutoManageRotationPluginState = false;
         Configuration.Save();
+        if (!wasOn)
+            return;
+        Svc.Log.Information($"[AutoDuty] 已關閉「自動管理連段插件狀態」並存檔：{reason}");
+        Svc.Chat.Print($"已關閉「自動管理連段插件狀態」：{reason}。之後 AutoDuty 不再開關輪替插件，冒險者小隊先下號令時暫停 Wrath 自動循環、王戰限時必殺小怪暫改選目標也都不會動作；要恢復請到 AutoDuty 設定頁重新勾選。", "AutoDuty");
     }
 
     internal void SetRotationPluginSettings(bool on, bool ignoreConfig = false, bool ignoreTimer = false)
