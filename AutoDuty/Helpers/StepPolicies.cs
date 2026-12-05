@@ -19,7 +19,7 @@ namespace AutoDuty.Helpers
         internal static bool PathEndNeedsHelp(int autoSkippedSteps, bool dutyComplete) => autoSkippedSteps > 0 && !dutyComplete;
 
         /// <summary>
-        /// 跳過計時中的 Wait 時要不要把已等時間寫回路徑檔。只有使用者「單獨」跳過才寫：
+        /// 跳過計時中的 Wait 時要不要把已等時間記成這一步的等待（LearnedWaitStore）。只有使用者「單獨」跳過才寫：
         /// 前一次或下一次跳步落在 <paramref name="quietMs"/> 內＝快轉／連續跳步，寫回會把機關等待砍到不夠用。
         /// </summary>
         /// <param name="previousSkipAgoMs">距上一次跳步的毫秒數;-1＝沒有上一次。</param>

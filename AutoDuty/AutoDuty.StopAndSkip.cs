@@ -103,7 +103,7 @@ public sealed partial class AutoDuty
 
     /// <summary>
     /// 跳過正在執行的那一步,直接進入下一步。
-    /// 使用者單獨跳過計時中的 Wait 步驟時,前後 <see cref="WaitWriteBackQuietMs"/> 內都沒有別的跳步,才把已經等掉的時間寫回路徑檔。
+    /// 使用者單獨跳過計時中的 Wait 步驟時,前後 <see cref="WaitWriteBackQuietMs"/> 內都沒有別的跳步,才把已經等掉的時間記成這一步的等待（LearnedWaitStore，路線檔本身不改）。
     /// </summary>
     /// <remarks>
     /// 只動「這一步」的執行狀態:中止排隊中的任務、停掉導航、<see cref="Indexer"/> 加一、

@@ -685,7 +685,7 @@ namespace AutoDuty.Managers
         /// 等待 N 毫秒。
         /// </summary>
         /// <remarks>
-        /// 「跳過目前步驟」要把已經等掉的時間寫回路徑檔,所以這裡記下自己的一組計時
+        /// 「跳過目前步驟」要把已經等掉的時間記成這一步的等待,所以這裡記下自己的一組計時
         /// (<c>Plugin.WaitStepEndTick</c> / <c>Plugin.WaitStepDurationMs</c>)。
         /// 🔴 不可以只靠 <c>EzThrottler.GetRemainingTime("Wait")</c> 反推:EzThrottler 的 key 是全域且永久的,
         /// 上一次的等待被中止時那個尚未到期的殘值會留下來,下一次 Wait 一開始就會量到「已經等了一段時間」的假象。
