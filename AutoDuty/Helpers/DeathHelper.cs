@@ -134,6 +134,13 @@ namespace AutoDuty.Helpers
                 return closestWaypointIndex;
             }*/
 
+            // 路線已跑完（Indexer == Count）還沒退本時死亡：沒有「這一步」可以往回找，照原索引接續。
+            if (Plugin.Indexer >= Plugin.Actions.Count)
+            {
+                Svc.Log.Debug($"[DeathHelper] 索引 {Plugin.Indexer} 已超出路線 {Plugin.Actions.Count} 步，不找復生點、照原索引接續");
+                return Plugin.Indexer;
+            }
+
             if (Plugin.Indexer != -1)
             {
                 // 🔴 防禦性查表：死亡重生的當下，CurrentTerritoryType 可能不在 DictionaryPaths 裡（這個副本本來就沒有
@@ -208,6 +215,8 @@ namespace AutoDuty.Helpers
             } else
                 Svc.Log.Debug("OnRevive: Found shortcut");
             _onReviveGeneration = generation;
+            // 先退再掛：上一次復活的 OnRevive 還掛著時又死又活，會疊兩份、同一步重送一次。
+            Svc.Framework.Update -= OnRevive;
             Svc.Framework.Update += OnRevive;
         }
 
