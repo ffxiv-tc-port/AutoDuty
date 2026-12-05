@@ -248,24 +248,50 @@ namespace AutoDuty.Managers
             Plugin.Stage = Stage.Reading_Path;
         }
 
-        private bool _autoManageRotationPluginState = false;
+        private static readonly System.Reflection.FieldInfo AutoManageRotationField =
+            typeof(global::AutoDuty.Windows.Configuration).GetField(nameof(global::AutoDuty.Windows.Configuration.AutoManageRotationPluginState))!;
+
+        private readonly RotationStepOverride<global::AutoDuty.Windows.Configuration> _rotationStepOverride = new();
+
         public void Rotation(PathAction action)
         {
             if (action.Arguments[0].Equals("off", StringComparison.InvariantCultureIgnoreCase))
             {
-                if (Plugin.Configuration.AutoManageRotationPluginState)
+                // 執行期仍寫 false：StageMoving 等處每 5 秒的重開看的就是這格，路徑要的「這段不開打」靠它壓住；存檔時換回使用者的值。
+                var config = Plugin.Configuration;
+                if (_rotationStepOverride.BeginOff(config, config.AutoManageRotationPluginState))
                 {
-                    _autoManageRotationPluginState = true;
-                    Plugin.Configuration.AutoManageRotationPluginState = false;
+                    ConfigOverrideHelper.RegisterInternal(AutoManageRotationField, config);
+                    config.AutoManageRotationPluginState = false;
                 }
                 Plugin.SetRotationPluginSettings(false, true);
             }
             else if (action.Arguments[0].Equals("on", StringComparison.InvariantCultureIgnoreCase))
             {
-                if (_autoManageRotationPluginState)
-                    Plugin.Configuration.AutoManageRotationPluginState = true;
-
+                RestoreRotationStepOverride(null);
                 Plugin.SetRotationPluginSettings(true, true);
+            }
+        }
+
+        /// <summary>這一份設定要被真的改成 false 並存檔：不再還原，也撤銷存檔換值（否則存檔會寫回 OFF 之前的開）。</summary>
+        internal void ForgetRotationStepOverride(global::AutoDuty.Windows.Configuration config)
+        {
+            if (_rotationStepOverride.Forget(config))
+                ConfigOverrideHelper.UnregisterInternal(AutoManageRotationField, config);
+        }
+
+        /// <summary>
+        /// 把路徑 <c>Rotation OFF</c> 暫時關掉的「自動管理連段插件狀態」寫回開並撤銷存檔換值；沒記帳＝什麼都不做。
+        /// <paramref name="stopReason"/> 非 null＝停止時還原（記一行 Information）。要在 <c>ConfigOverrideHelper.Pop</c> 之前呼叫。
+        /// </summary>
+        internal void RestoreRotationStepOverride(string? stopReason)
+        {
+            foreach (var config in _rotationStepOverride.End())
+            {
+                config.AutoManageRotationPluginState = true;
+                ConfigOverrideHelper.UnregisterInternal(AutoManageRotationField, config);
+                if (stopReason != null)
+                    Svc.Log.Information($"路徑的 Rotation OFF 暫時關掉的「自動管理連段插件狀態」已在{stopReason}時還原為開");
             }
         }
 

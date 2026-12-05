@@ -156,6 +156,14 @@ public sealed partial class AutoDuty
         }
     }
 
+    /// <summary>把「自動管理連段插件狀態」真的關掉並存檔（Wrath Combo 拒絕或取消租約時）。只在框架執行緒呼叫。</summary>
+    internal void DisableRotationManagement()
+    {
+        _actions?.ForgetRotationStepOverride(Configuration);
+        Configuration.AutoManageRotationPluginState = false;
+        Configuration.Save();
+    }
+
     internal void SetRotationPluginSettings(bool on, bool ignoreConfig = false, bool ignoreTimer = false)
     {
         // Only try to set the rotation state every few seconds

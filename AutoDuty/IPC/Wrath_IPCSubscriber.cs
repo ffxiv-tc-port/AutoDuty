@@ -274,8 +274,7 @@ namespace AutoDuty.IPC
                     Register();
                     return false;
                 case SetResult.BlacklistedLease:
-                    Plugin.Configuration.AutoManageRotationPluginState = false;
-                    Plugin.Configuration.Save();
+                    Plugin.DisableRotationManagement();
                     return false;
                 case SetResult.IPCDisabled:
                 case SetResult.Duplicate:
@@ -484,10 +483,7 @@ namespace AutoDuty.IPC
                 _curLease = RegisterForLeaseWithCallback("AutoDuty", "AutoDuty", null);
 
                 if (_curLease == null && IsEnabled)
-                {
-                    Plugin.Configuration.AutoManageRotationPluginState = false;
-                    Plugin.Configuration.Save();
-                }
+                    Plugin.DisableRotationManagement();
             }
             return _curLease != null;
         }
@@ -497,8 +493,7 @@ namespace AutoDuty.IPC
             switch ((CancellationReason) reason)
             {
                 case CancellationReason.WrathUserManuallyCancelled:
-                    Plugin.Configuration.AutoManageRotationPluginState = false;
-                    Plugin.Configuration.Save();
+                    Plugin.DisableRotationManagement();
                     break;
                 case CancellationReason.LeaseePluginDisabled:
                 case CancellationReason.WrathPluginDisabled:

@@ -219,6 +219,13 @@ internal static class ConfigOverrideHelper
         }
     }
 
+    /// <summary>撤銷單一欄位的 <see cref="RegisterInternal"/>；呼叫端要先把執行期的值改回去再呼叫。</summary>
+    internal static void UnregisterInternal(FieldInfo field, Configuration target)
+    {
+        lock (Gate)
+            Internal.Remove(new OverrideKey(field, target));
+    }
+
     /// <summary>撤銷 <see cref="RegisterInternal"/> 的全部登記；呼叫端要先把執行期的值改回去再呼叫。</summary>
     internal static void ClearInternal()
     {

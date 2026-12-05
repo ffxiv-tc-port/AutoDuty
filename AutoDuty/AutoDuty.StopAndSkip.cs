@@ -274,6 +274,8 @@ public sealed partial class AutoDuty
         _untilFailures  = 0;
         ResetBmrMovementHold();
         BossMod_IPCSubscriber.ResetStayCloseToTankCache();
+        // 在 Pop 之前：先回到 OFF 之前的執行期值，IPC 覆寫若也壓著這格，Pop 再把它換回使用者的值。
+        _actions?.RestoreRotationStepOverride("停止");
         // 別的外掛透過 IPC 壓上來的設定覆寫,在停止時一律還原(呼叫端不必記得 Pop)。
         ConfigOverrideHelper.Pop();
         // 順序：Pop 之後（覆寫值不被當原值）、Bare 還原之前（Bare 三旗標以使用者值為準），存檔放在 Bare 還原之後（不把 Bare 暫值寫進檔）。
