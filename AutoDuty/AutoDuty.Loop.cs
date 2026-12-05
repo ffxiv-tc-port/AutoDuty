@@ -301,7 +301,8 @@ public sealed partial class AutoDuty
 
         if (!queue)
         {
-            LoopsCompleteActions();
+            // 排在迴圈間 helper 之後：收工指令、音效、清 Looping 都是立即執行的，直接呼叫會早於修裝／分解／雇員。
+            TaskManager.Enqueue(() => LoopsCompleteActions(), "Loop-CompleteActionsAfterBetweenLoop");
             return;
         }
 
