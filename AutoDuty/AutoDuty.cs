@@ -921,6 +921,7 @@ public sealed partial class AutoDuty : IDalamudPlugin
         DisposeStep("QueueHelper.RestoreUnrestrictedParty", () => QueueHelper.RestoreUnrestrictedParty("插件卸載", final: true));
         DisposeStep("Framework.Update -= Framework_Update", () => Svc.Framework.Update -= Framework_Update);
         DisposeStep("Framework.Update -= ScheduleInvoker", () => Svc.Framework.Update -= SchedulerHelper.ScheduleInvoker);
+        DisposeStep("FileHelper.StopRescanTimer", FileHelper.StopRescanTimer);
         DisposeStep("FileSystemWatcher.Dispose", () => FileHelper.FileSystemWatcher.Dispose());
         DisposeStep("FileWatcher.Dispose", () => FileHelper.FileWatcher.Dispose());
         DisposeStep("WindowSystem.RemoveAllWindows", () => WindowSystem.RemoveAllWindows());

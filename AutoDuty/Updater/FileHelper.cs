@@ -18,14 +18,8 @@ namespace AutoDuty.Updater
     {
         internal static readonly FileSystemWatcher FileSystemWatcher = new(Plugin.PathsDirectory.FullName)
         {
-            NotifyFilter = NotifyFilters.Attributes
-                                                                                        | NotifyFilters.CreationTime
-                                                                                        | NotifyFilters.DirectoryName
-                                                                                        | NotifyFilters.FileName
-                                                                                        | NotifyFilters.LastAccess
-                                                                                        | NotifyFilters.LastWrite
-                                                                                        | NotifyFilters.Security
-                                                                                        | NotifyFilters.Size,
+            // 只要「檔案出現／消失／改名／內容寫入」；屬性、存取時間、權限的變動不影響路徑清單。
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.DirectoryName,
 
             Filter = "*.json",
             IncludeSubdirectories = true
@@ -209,13 +203,81 @@ namespace AutoDuty.Updater
             }
         }
 
-        private static void OnChanged(object sender, FileSystemEventArgs e) => UpdateFromWatcher();
+        private static void OnChanged(object sender, FileSystemEventArgs e) => QueueRescan();
 
-        private static void OnCreated(object sender, FileSystemEventArgs e) => UpdateFromWatcher();
+        private static void OnCreated(object sender, FileSystemEventArgs e) => QueueRescan();
 
-        private static void OnDeleted(object sender, FileSystemEventArgs e) => UpdateFromWatcher();
+        private static void OnDeleted(object sender, FileSystemEventArgs e) => QueueRescan();
 
-        private static void OnRenamed(object sender, RenamedEventArgs e) => UpdateFromWatcher();
+        private static void OnRenamed(object sender, RenamedEventArgs e) => QueueRescan();
+
+        private const int RescanQuietMs = 500;
+
+        private static readonly WatcherDebounce RescanDebounce = new(RescanQuietMs, 5_000);
+        private static readonly object _rescanTimerLock = new();
+        private static Timer? _rescanTimer;
+        private static volatile bool _rescanStopped;
+
+        // 跑在執行緒池（監看事件）：整段包住，理由同 UpdateFromWatcher。
+        private static void QueueRescan()
+        {
+            try
+            {
+                if (_rescanStopped || !RescanDebounce.OnEvent(Environment.TickCount64))
+                    return;
+                ArmRescanTimer(RescanQuietMs);
+            }
+            catch (Exception ex)
+            {
+                ReportWatcherFailure(ex);
+            }
+        }
+
+        private static void ArmRescanTimer(long dueMs)
+        {
+            lock (_rescanTimerLock)
+            {
+                if (_rescanStopped)
+                    return;
+                _rescanTimer ??= new Timer(OnRescanTimer);
+                _rescanTimer.Change(dueMs, Timeout.Infinite);
+            }
+        }
+
+        // 跑在執行緒池（計時器）：整段包住，理由同 UpdateFromWatcher。
+        private static void OnRescanTimer(object? _)
+        {
+            try
+            {
+                if (_rescanStopped)
+                    return;
+                long wait = RescanDebounce.OnTimer(Environment.TickCount64, out int merged);
+                if (wait > 0)
+                {
+                    ArmRescanTimer(wait);
+                    return;
+                }
+                if (merged == 0)
+                    return;
+                Svc.Log.Debug($"路徑資料夾變動：合併 {merged} 個檔案事件，重掃一次");
+                UpdateFromWatcher();
+            }
+            catch (Exception ex)
+            {
+                ReportWatcherFailure(ex);
+            }
+        }
+
+        /// <summary>卸載時呼叫：之後的監看事件不再排重掃，已排的計時器取消。</summary>
+        internal static void StopRescanTimer()
+        {
+            _rescanStopped = true;
+            lock (_rescanTimerLock)
+            {
+                _rescanTimer?.Dispose();
+                _rescanTimer = null;
+            }
+        }
 
         // 0＝還沒報過路徑目錄重掃失敗；只報第一次。
         private static int _watcherUpdateFailureReported;
@@ -229,11 +291,16 @@ namespace AutoDuty.Updater
             }
             catch (Exception ex)
             {
-                if (Interlocked.Exchange(ref _watcherUpdateFailureReported, 1) != 0)
-                    return;
-                try { Svc.Log.Warning($"Rescanning the paths folder after a file change failed (further failures are not reported): {ex}"); }
-                catch { }
+                ReportWatcherFailure(ex);
             }
+        }
+
+        private static void ReportWatcherFailure(Exception ex)
+        {
+            if (Interlocked.Exchange(ref _watcherUpdateFailureReported, 1) != 0)
+                return;
+            try { Svc.Log.Warning($"Rescanning the paths folder after a file change failed (further failures are not reported): {ex}"); }
+            catch { }
         }
     }
 }
