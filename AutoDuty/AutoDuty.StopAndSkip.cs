@@ -263,23 +263,25 @@ public sealed partial class AutoDuty
         return false;
     }
 
+    /// <remarks>每一步各自隔離：一步擲例外只記一行（附步驟名），後面的停導航、停 helper、交回租約照樣做。</remarks>
     private void StopAndResetALL()
     {
         // 放最前面：後面任何一步擲例外，停下之前排的延遲回呼（OnDeath、傳送後改 Stage、復活後找捷徑）也都已失效。
         StopGeneration++;
-        DeathHelper.OnAutomationStopped();
-        ClearWaitStepTiming();
-        StuckEscalationHelper.Reset();
+        StopStep("DeathHelper.OnAutomationStopped", DeathHelper.OnAutomationStopped);
+        StopStep("ClearWaitStepTiming", ClearWaitStepTiming);
+        StopStep("StuckEscalationHelper.Reset", StuckEscalationHelper.Reset);
         _untilHoldIndex = -1;
         _untilFailures  = 0;
-        ResetBmrMovementHold();
-        BossMod_IPCSubscriber.ResetStayCloseToTankCache();
+        StopStep("ResetBmrMovementHold", ResetBmrMovementHold);
+        StopStep("ResetStayCloseToTankCache", BossMod_IPCSubscriber.ResetStayCloseToTankCache);
         // 在 Pop 之前：先回到 OFF 之前的執行期值，IPC 覆寫若也壓著這格，Pop 再把它換回使用者的值。
-        _actions?.RestoreRotationStepOverride("停止");
+        StopStep("RestoreRotationStepOverride", () => _actions?.RestoreRotationStepOverride("停止"));
         // 別的外掛透過 IPC 壓上來的設定覆寫,在停止時一律還原(呼叫端不必記得 Pop)。
-        ConfigOverrideHelper.Pop();
+        StopStep("ConfigOverrideHelper.Pop", () => ConfigOverrideHelper.Pop());
         // 順序：Pop 之後（覆寫值不被當原值）、Bare 還原之前（Bare 三旗標以使用者值為準），存檔放在 Bare 還原之後（不把 Bare 暫值寫進檔）。
-        bool pathConfigRestored = RestorePathConfigInMemory();
+        bool pathConfigRestored = false;
+        StopStep("RestorePathConfigInMemory", () => pathConfigRestored = RestorePathConfigInMemory());
         if (_bareModeSettingsActive != SettingsActive.None)
         {
             Configuration.EnablePreLoopActions = _bareModeSettingsActive.HasFlag(SettingsActive.PreLoop_Enabled);
@@ -287,44 +289,50 @@ public sealed partial class AutoDuty
             Configuration.EnableTerminationActions = _bareModeSettingsActive.HasFlag(SettingsActive.TerminationActions_Enabled);
             _bareModeSettingsActive = SettingsActive.None;
         }
-        ConfigOverrideHelper.ClearInternal();
+        StopStep("ConfigOverrideHelper.ClearInternal", ConfigOverrideHelper.ClearInternal);
         if (pathConfigRestored)
-            Configuration.Save();
-        RestorePandoraChests();
+            StopStep("Configuration.Save", () => Configuration.Save());
+        StopStep("RestorePandoraChests", RestorePandoraChests);
         // 沒在跑時不取消尋路:Nav.PathfindCancelAll 會連別的插件正在算的路一起取消。
         // 只剩 Paused 旗標＝閒置時暫停過,那時也沒有自己的路徑。
         bool ownsNavigation = (States & ~PluginState.Paused) != PluginState.None;
         // 閒置時（急停、卸載、重複 Stop）不碰 Wrath／RSR：關自動輪替要先拿 Wrath 租約，拿不到會把 AutoManageRotationPluginState 寫成 false 並存檔。
         bool rotationMayBeOurs = ownsNavigation || _rotationEngaged;
         States = PluginState.None;
-        TaskManager?.SetStepMode(false);
-        TaskManager?.Abort();
+        StopStep("TaskManager.Abort", () =>
+        {
+            TaskManager?.SetStepMode(false);
+            TaskManager?.Abort();
+        });
 
         // ForceAttack 有可能正暫停著 BossMod 的「自動攻擊管理」,而負責還原的那個任務
         // 剛剛被 TaskManager.Abort() 一起清掉了,所以這裡補一次(沒有暫停中就是 no-op)。
         // ⚠️ 用 ?. 的理由和上面 TaskManager?. 一樣:建構式整段包在 try 裡,_actions 是到
         //    中後段才指派的,建構式提早擲例外時 Dispose 仍會走到這裡。裸呼叫會在這裡再擲一個
         //    NullReferenceException,把真正的載入失敗原因蓋掉。
-        _actions?.RestoreBossModAutoAutos();
+        StopStep("RestoreBossModAutoAutos", () => _actions?.RestoreBossModAutoAutos());
 
         if (_unsyncedKeepMovingArmed)
         {
             _unsyncedKeepMovingArmed = false;
-            BossMod_IPCSubscriber.SetMovement(true);
+            StopStep("BossMod SetMovement", () => BossMod_IPCSubscriber.SetMovement(true));
         }
         MainListClicked              = false;
         this.Framework_Update_InDuty = _ => {};
-        if (!InDungeon)
-            CurrentLoop = 0;
+        StopStep("CurrentLoop reset", () =>
+        {
+            if (!InDungeon)
+                CurrentLoop = 0;
+        });
         if (Configuration.AutoManageBossModAISettings)
-            BossMod_IPCSubscriber.DisablePresets();
+            StopStep("BossMod DisablePresets", BossMod_IPCSubscriber.DisablePresets);
         // 途中關掉「自動管理 BossMod AI」時上面那行不會跑,改過的 AI 預設仍要還原(沒改過是空操作)。
-        BossMod_IPCSubscriber.RestoreUserAIPreset();
-        BossMod_IPCSubscriber.RestoreBmrAIEnabled(null);
+        StopStep("BossMod RestoreUserAIPreset", BossMod_IPCSubscriber.RestoreUserAIPreset);
+        StopStep("BossMod RestoreBmrAIEnabled", () => BossMod_IPCSubscriber.RestoreBmrAIEnabled(null));
 
-        SetGeneralSettings(true);
+        StopStep("SetGeneralSettings", () => SetGeneralSettings(true));
         if (rotationMayBeOurs && Configuration.AutoManageRotationPluginState && !Configuration.UsingAlternativeRotationPlugin)
-            SetRotationPluginSettings(false);
+            StopStep("SetRotationPluginSettings", () => SetRotationPluginSettings(false));
         if (Indexer > 0 && !MainListClicked)
             Indexer = -1;
         if (this.Configuration is { ShowOverlay: true, HideOverlayWhenStopped: true })
@@ -333,17 +341,22 @@ public sealed partial class AutoDuty
         // 🔴 租約模式下只放約(提供端自動還原),只有真的走過舊路徑時才把容許值寫回去:
         //    Path.GetTolerance 回的是「實際生效的值」(租約值 ?? 使用者的值),讀到的可能是
         //    我們自己、甚至是別的外掛押著的租約值,而寫回去的目標卻是使用者那格欄位。
-        VNavmesh_IPCSubscriber.Path_ReleaseToleranceRequest();
-        FollowHelper.SetFollow(null);
+        StopStep("Path_ReleaseToleranceRequest", VNavmesh_IPCSubscriber.Path_ReleaseToleranceRequest);
+        StopStep("FollowHelper.SetFollow", () => FollowHelper.SetFollow(null));
 
         ActiveRunContext = null;
 
         // 沒在跑時尋路與路徑都不碰：Dispose 與重複的 Stop 會走到這裡，路徑多半是別的插件的。
-        if (ownsNavigation && VNavmesh_IPCSubscriber.IsEnabled)
+        if (ownsNavigation)
         {
-            VNavmesh_IPCSubscriber.Nav_PathfindCancelAll();
-            if (VNavmesh_IPCSubscriber.Path_IsRunning())
-                VNavmesh_IPCSubscriber.Path_Stop();
+            StopStep("vnavmesh stop", () =>
+            {
+                if (!VNavmesh_IPCSubscriber.IsEnabled)
+                    return;
+                VNavmesh_IPCSubscriber.Nav_PathfindCancelAll();
+                if (VNavmesh_IPCSubscriber.Path_IsRunning())
+                    VNavmesh_IPCSubscriber.Path_Stop();
+            });
         }
 
         // 兩者收尾都會呼叫全域 Path.Stop。MapHelper 跑著本身就是自己的旗標導航，另外列入：
@@ -352,19 +365,22 @@ public sealed partial class AutoDuty
         if (ownsNavigation || mapMarkerRunning)
         {
             if (mapMarkerRunning)
-                MapHelper.StopMoveToMapMarker();
+                StopStep("MapHelper.StopMoveToMapMarker", MapHelper.StopMoveToMapMarker);
 
             if (DeathHelper.DeathState == PlayerLifeState.Revived)
-                DeathHelper.Stop();
+                StopStep("DeathHelper.Stop", DeathHelper.Stop);
         }
 
-        foreach (IActiveHelper helper in ActiveHelper.activeHelpers) 
-            helper.StopIfRunning();
+        foreach (IActiveHelper helper in ActiveHelper.activeHelpers.ToArray())
+            StopStep($"{helper.GetType().Name}.StopIfRunning", helper.StopIfRunning);
 
 
-        Wrath_IPCSubscriber.Release();
+        StopStep("Wrath_IPCSubscriber.Release", Wrath_IPCSubscriber.Release);
         Action = "";
     }
+
+    private static void StopStep(string name, System.Action step) =>
+        StepIsolation.Run(name, step, static (n, ex) => Svc.Log.Error(ex, $"[AutoDuty] 停止收尾步驟「{n}」失敗，其餘步驟照常進行"));
 
     /// <summary>
     /// 標記「接下來這一次 Stage = Stage.Stopped 是 AutoDuty 自己停的」並附上原因。

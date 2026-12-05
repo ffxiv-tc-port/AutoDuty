@@ -111,8 +111,16 @@ public sealed partial class AutoDuty : IDalamudPlugin
                 case Stage.Stopped:
                     // 必須在 StopAndResetALL() 之前:它結尾會把 Action 清空,
                     // 而通知要拿 Action 當「停在哪一步」的佐證。
-                    NotifyIfAutomationStoppedItself();
-                    StopAndResetALL();
+                    StopStep("NotifyIfAutomationStoppedItself", NotifyIfAutomationStoppedItself);
+                    try
+                    {
+                        StopAndResetALL();
+                    }
+                    finally
+                    {
+                        // 收尾漏網的例外照樣往外丟，但 Stage 一定要落在 Stopped，否則 Framework_Update 會繼續分派原本的 Stage。
+                        _stage = value;
+                    }
                     break;
                 case Stage.Paused:
                     // 已在暫停中再暫停一次：PreviousStage 會被記成 Paused、繼續之後永遠停在暫停。
