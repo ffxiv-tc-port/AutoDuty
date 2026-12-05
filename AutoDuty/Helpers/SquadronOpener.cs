@@ -179,6 +179,12 @@ namespace AutoDuty.Helpers
         internal static void Shutdown(string cause)
         {
             _targetingOwned = false;
+            DropPendingAndResume(cause);
+        }
+
+        // 不改規劃器狀態，只恢復 Wrath 並記下放棄了哪一隻；兩者都沒有就不寫 log。
+        private static void DropPendingAndResume(string cause)
+        {
             var pending = Planner.Pending != 0;
             var note = ResumeRotation(Environment.TickCount64, cause);
             if (pending || note.Length > 0)
@@ -563,10 +569,7 @@ namespace AutoDuty.Helpers
             var zone = Svc.ClientState.TerritoryType;
             if (zone == _zone)
                 return;
-            var pending = Planner.Pending != 0;
-            var note = ResumeRotation(Environment.TickCount64, "換領地");
-            if (pending || note.Length > 0)
-                Svc.Log.Information($"[分隊先發] 換領地：{(pending ? $"放棄等待中的「{_pendingLabel}」" : "沒有等待中的先發")}{(note.Length > 0 ? "；" + note : "")}");
+            DropPendingAndResume("換領地");
             var p = Planner;
             var r = Rescue;
             if (_zoneIsSquadron && p.Started + p.AlreadyOn + r.Commands > 0)

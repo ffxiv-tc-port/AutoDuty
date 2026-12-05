@@ -25,8 +25,6 @@ namespace AutoDuty.Helpers
     /// </summary>
     internal sealed class SquadronOpenerPlanner(SquadronCommandClock? clock = null)
     {
-        internal const long AnyGapMs = SquadronCommandClock.AnyGapMs;
-
         /// <summary>A 連續這麼多次沒人跟上 ⇒ 本領地改成直接走 B；B 再連續這麼多次沒人跟上 ⇒ 本領地停用先發。</summary>
         internal const int FailStreakLimit = 3;
 
