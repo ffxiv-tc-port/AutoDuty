@@ -19,7 +19,7 @@ name: 重算路徑檔派送清單
 on:
   push:
     branches:
-      - 'tc-7.30'
+      - 'tc-*'
     paths:
       - 'AutoDuty/Paths/**'
   workflow_dispatch:
