@@ -358,7 +358,7 @@ public sealed partial class AutoDuty
         {
             _untilHoldIndex = Indexer;
             _untilFailures  = 0;
-            Svc.Log.Information($"[步驟條件] 第 {Indexer} 步「{step.Name}」的離開條件[{string.Join(" & ", step.ConditionsUntil.Select(c => c.Describe()))}]還沒成立,重做這一步。");
+            Svc.Log.Information($"[步驟條件] 第 {Indexer} 步「{step.Name}」的離開條件[{step.ConditionsUntil.DescribeAll()}]還沒成立,重做這一步。");
         }
 
         _untilFailures++;
@@ -407,7 +407,7 @@ public sealed partial class AutoDuty
         Indexer = abortedIndex + 1;
         Stage   = Stage.Reading_Path;
 
-        Svc.Log.Information($"[步驟條件] 第 {abortedIndex} 步「{step.Name}」的持續條件[{string.Join(" & ", step.ConditionsWhile.Select(c => c.Describe()))}]不再成立,中止這一步、往下一步。");
+        Svc.Log.Information($"[步驟條件] 第 {abortedIndex} 步「{step.Name}」的持續條件[{step.ConditionsWhile.DescribeAll()}]不再成立,中止這一步、往下一步。");
     }
 
     /// <summary>

@@ -10,13 +10,6 @@ namespace AutoDuty.Data
 {
     public static class Extensions
     {
-        public static void DrawCustomText(this PathAction pathAction, int index, Action? clickedAction)
-        {
-            ImGui.NewLine();
-            if (DrawCustomTextSegments(pathAction, index, clickedAction != null))
-                clickedAction!();
-        }
-
         /// <summary>
         /// 畫一列路徑步驟的文字段（每段前 <c>SameLine(0, 0)</c>）；<paramref name="clickable"/> 時回傳這一幀是否被左鍵點到（且 Stage 為 0）。
         /// 文字段取自 <see cref="CustomTextCache"/>，步驟內容沒變就不重組字串。
@@ -34,8 +27,6 @@ namespace AutoDuty.Data
             }
             return clicked;
         }
-
-        public static List<(Vector4 color, string text)> GetCustomText(this PathAction pathAction, int index) => BuildCustomText(pathAction, index == Plugin.Indexer);
 
         /// <summary>組一列的文字段（每次都新配置）。<paramref name="isCurrent"/>＝這一步是目前執行到的那一步。</summary>
         internal static List<(Vector4 color, string text)> BuildCustomText(PathAction pathAction, bool isCurrent)
@@ -69,33 +60,29 @@ namespace AutoDuty.Data
             }
             // 旗標會改變這一步的行為,和條件一樣要在列上看得見。
             if (pathAction.Flags != PathActionFlags.None)
-            {
-                results.Add((v4, "|"));
-                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), pathAction.Flags.ToCustomString()));
-            }
+                AddAccent(pathAction.Flags.ToCustomString());
             // 有條件的步驟會被整步跳過,這件事必須在列上看得見,不能只藏在 tooltip 或 log 裡。
             foreach (PathActionCondition condition in pathAction.Conditions)
-            {
-                results.Add((v4, "|"));
-                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), condition.Describe()));
-            }
+                AddAccent(condition.Describe());
             if (pathAction.ConditionsWhile.Count != 0)
-            {
-                results.Add((v4, "|"));
-                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), $"持續:{string.Join(" & ", pathAction.ConditionsWhile.Select(c => c.Describe()))}"));
-            }
+                AddAccent($"持續:{pathAction.ConditionsWhile.DescribeAll()}");
             if (pathAction.ConditionsUntil.Count != 0)
-            {
-                results.Add((v4, "|"));
-                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), $"直到:{string.Join(" & ", pathAction.ConditionsUntil.Select(c => c.Describe()))}"));
-            }
+                AddAccent($"直到:{pathAction.ConditionsUntil.DescribeAll()}");
             if (pathAction.HoldPosition)
+                AddAccent("站定:等待時暫停 BMR 閃避");
+            return results;
+
+            // 「|」再接一段：目前這一步沿用整列顏色，其餘用橘色。
+            void AddAccent(string text)
             {
                 results.Add((v4, "|"));
-                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), "站定:等待時暫停 BMR 閃避"));
+                results.Add((isCurrent ? v4 : new(1, 165 / 255f, 0, 1), text));
             }
-            return results;
         }
+
+        /// <summary>條件清單的顯示字串（各條 <c>Describe()</c> 以「 &amp; 」連接），路線清單與 log 共用同一種寫法。</summary>
+        internal static string DescribeAll(this IEnumerable<PathActionCondition> conditions) =>
+            string.Join(" & ", conditions.Select(c => c.Describe()));
 
         public static string ToCustomString(this Enum T) => T.ToString().Replace("_", " ") ?? "";
 
@@ -111,7 +98,7 @@ namespace AutoDuty.Data
             return outString;
         }
 
-        public static string ToCustomString(this PathAction pathAction) =>$"{(pathAction.Tag.HasAnyFlag(ActionTag.None, ActionTag.Treasure, ActionTag.Revival) ? "" : $"{pathAction.Tag.ToCustomString()}|")}{pathAction.Name}|{pathAction.Position.ToCustomString()}{(pathAction.Arguments.All(x => x.IsNullOrEmpty()) ? "" : $"|{pathAction.Arguments.ToCustomString()}")}{(pathAction.Note.IsNullOrEmpty() ? "" : $"|{pathAction.Note}")}{(pathAction.Flags == PathActionFlags.None ? "" : $"|{pathAction.Flags.ToCustomString()}")}{(pathAction.Conditions.Count == 0 ? "" : $"|{string.Join(" & ", pathAction.Conditions.Select(c => c.Describe()))}")}{(pathAction.ConditionsWhile.Count == 0 ? "" : $"|持續:{string.Join(" & ", pathAction.ConditionsWhile.Select(c => c.Describe()))}")}{(pathAction.ConditionsUntil.Count == 0 ? "" : $"|直到:{string.Join(" & ", pathAction.ConditionsUntil.Select(c => c.Describe()))}")}";
+        public static string ToCustomString(this PathAction pathAction) =>$"{(pathAction.Tag.HasAnyFlag(ActionTag.None, ActionTag.Treasure, ActionTag.Revival) ? "" : $"{pathAction.Tag.ToCustomString()}|")}{pathAction.Name}|{pathAction.Position.ToCustomString()}{(pathAction.Arguments.All(x => x.IsNullOrEmpty()) ? "" : $"|{pathAction.Arguments.ToCustomString()}")}{(pathAction.Note.IsNullOrEmpty() ? "" : $"|{pathAction.Note}")}{(pathAction.Flags == PathActionFlags.None ? "" : $"|{pathAction.Flags.ToCustomString()}")}{(pathAction.Conditions.Count == 0 ? "" : $"|{pathAction.Conditions.DescribeAll()}")}{(pathAction.ConditionsWhile.Count == 0 ? "" : $"|持續:{pathAction.ConditionsWhile.DescribeAll()}")}{(pathAction.ConditionsUntil.Count == 0 ? "" : $"|直到:{pathAction.ConditionsUntil.DescribeAll()}")}";
 
         public static string ToCustomString(this Vector3 vector3) => vector3.ToString("F2", CultureInfo.InvariantCulture).Trim('<', '>');
 
