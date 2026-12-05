@@ -253,12 +253,23 @@ namespace AutoDuty.IPC
         private static void ReleaseControl(Guid lease) =>
             WrathSafe(() => WrathIPCWrapper.ReleaseControl(lease));
 
-        public static bool DoThing(Func<SetResult> action)
+        public static bool DoThing(Func<SetResult> action) => DoThing(action, false);
+
+        /// <param name="duplicateMeansSet">
+        ///     true＝對方回 <see cref="SetResult.Duplicate"/>（這把租約已經是這個值）也算成功；
+        ///     Duplicate 本來就不觸發重新承租或停用自動管理，這裡只改回傳值。
+        /// </param>
+        private static bool DoThing(Func<SetResult> action, bool duplicateMeansSet)
         {
             SetResult result = action();
+            if (duplicateMeansSet && result == SetResult.Duplicate)
+                return true;
             bool      check  = result.CheckResult();
             if (!check && result == SetResult.InvalidLease)
-                check = action().CheckResult();
+            {
+                result = action();
+                check  = (duplicateMeansSet && result == SetResult.Duplicate) || result.CheckResult();
+            }
             return check;
         }
 
@@ -457,7 +468,8 @@ namespace AutoDuty.IPC
             }
             if (Register())
             {
-                bool autoRotationState = DoThing(() => SetAutoRotationState(_curLease!.Value, on));
+                // 同值重設 WC 回 Duplicate：狀態已是要的值，照樣重送下面的設定（否則第二次起永遠不送）。
+                bool autoRotationState = DoThing(() => SetAutoRotationState(_curLease!.Value, on), duplicateMeansSet: true);
                 if (autoRotationState && on)
                 {
                     SetAutoRotationConfigState(_curLease.Value, AutoRotationConfigOption.InCombatOnly,       false);
