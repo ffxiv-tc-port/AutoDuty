@@ -45,6 +45,28 @@ namespace AutoDuty.Helpers
 
         internal static IGameObject? GetObjectByObjectKind(ObjectKind objectKind) => Svc.Objects.OrderBy(GetDistanceToPlayer).FirstOrDefault(o => o.ObjectKind == objectKind);
 
+        /// <summary>
+        /// 距離小於 <paramref name="maxDistance"/> 的該種物件裡最近的一個；沒有回 null。單趟走訪、不排序不配清單（每幀路徑用）。
+        /// 同距離取物件表裡先出現的那個（和 OrderBy 穩定排序後取第一個相同）。回傳值只在當幀有效。
+        /// </summary>
+        internal static IGameObject? GetNearestObjectByObjectKindWithin(ObjectKind objectKind, float maxDistance)
+        {
+            IGameObject? nearest = null;
+            float nearestDistance = maxDistance;
+            foreach (IGameObject o in Svc.Objects)
+            {
+                if (o.ObjectKind != objectKind)
+                    continue;
+                float distance = GetDistanceToPlayer(o);
+                if (distance < nearestDistance)
+                {
+                    nearest = o;
+                    nearestDistance = distance;
+                }
+            }
+            return nearest;
+        }
+
         internal static List<IGameObject>? GetObjectsByRadius(float radius) => [.. Svc.Objects.OrderBy(GetDistanceToPlayer).Where(o => GetDistanceToPlayer(o) <= radius)];
 
         internal static IGameObject? GetObjectByRadius(float radius) => Svc.Objects.OrderBy(GetDistanceToPlayer).FirstOrDefault(o => GetDistanceToPlayer(o) <= radius);

@@ -337,7 +337,6 @@ public sealed partial class AutoDuty : IDalamudPlugin
     private readonly VariantManager _variantManager;
     private readonly OverrideAFK _overrideAFK;
     private readonly IPCProvider _ipcProvider;
-    private IGameObject? treasureCofferGameObject = null;
     private         bool           _recentlyWatchedCutscene = false;
     private         bool           _lootTreasure;
     private         SettingsActive _settingsActive         = SettingsActive.None;
@@ -827,11 +826,10 @@ public sealed partial class AutoDuty : IDalamudPlugin
             ClientState_TerritoryChanged(Svc.ClientState.TerritoryType);
 
         if (this.States.HasFlag(PluginState.Navigating) && this.Configuration.LootTreasure && (!this.Configuration.LootBossTreasureOnly || (this.PathAction?.Name == "Boss" && this.Stage == Stage.Action)) &&
-            (this.treasureCofferGameObject = ObjectHelper.GetObjectsByObjectKind(Dalamud.Game.ClientState.Objects.Enums.ObjectKind.Treasure)
-                                                        ?.FirstOrDefault(x => ObjectHelper.GetDistanceToPlayer(x) < 2)) != null)
+            ObjectHelper.GetNearestObjectByObjectKindWithin(Dalamud.Game.ClientState.Objects.Enums.ObjectKind.Treasure, 2f) is { } treasureCoffer)
         {
             BossMod_IPCSubscriber.SetRange(30f);
-            ObjectHelper.InteractWithObject(this.treasureCofferGameObject, false);
+            ObjectHelper.InteractWithObject(treasureCoffer, false);
         }
 
         if (Indexer >= Actions.Count && Actions.Count > 0 && States.HasFlag(PluginState.Navigating))
