@@ -167,14 +167,15 @@ public static partial class ConfigTab
         {
             bool    open     = true;
             Vector2 textSize = ImGui.CalcTextSize(profileRenameInput);
-            ImGui.SetNextWindowSize(new System.Numerics.Vector2(textSize.X + 200, textSize.Y + 120).Scale());
+            // textSize 已隨字級縮放，只有常數邊距要 .Scale()（整個包起來＝字級乘兩次）。
+            ImGui.SetNextWindowSize(new System.Numerics.Vector2(textSize.X + 200f.Scale(), textSize.Y + 120f.Scale()));
             if (ImGui.BeginPopupModal($"##RenameProfile", ref open, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoMove))
             {
                 ImGuiHelper.CenterNextElement(ImGui.CalcTextSize("New Profile Name".Loc()).X);
                 ImGui.Text("New Profile Name".Loc());
                 ImGui.NewLine();
                 ImGui.SameLine(50f.Scale());
-                ImGui.SetNextItemWidth((textSize.X + 100).Scale());
+                ImGui.SetNextItemWidth(textSize.X + 100f.Scale());
 
                 ImGui.InputText("##RenameProfileInput", ref profileRenameInput, 100);
                 ImGui.Spacing();
