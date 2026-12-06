@@ -136,16 +136,15 @@ namespace AutoDuty.IPC
     /// 正是這個（見本檔檔頭），所以收在這裡。
     /// </para>
     /// <para>
-    /// 🔴 <b>提供端沒有這幾支時</b>（YesAlready 沒安裝、或版本太舊）：
-    /// <see cref="SafeWrapper.IPCException"/> 會把 <c>IpcNotReadyError</c> 吃掉並回
-    /// <see langword="default"/> ⇒ <see cref="Guid.Empty"/>／<see langword="false"/>。
-    /// 呼叫端（<c>YesAlready_IPCSubscriber</c>）就是靠這個訊號退回舊的開關寫入的。
+    /// 🔴 <b>這一類刻意不包 SafeWrapper</b>（與門面類不同）：叫不到要擲例外，呼叫端
+    /// （<c>YesAlreadyLeaseKeeper</c>）才分得出「回 false／Empty」和「YesAlready 重新載入中沒叫到」。
+    /// 每個呼叫點都自己 try/catch。
     /// </para>
     /// </remarks>
     internal static class YesAlreadyExtraIPC
     {
         private static EzIPCDisposalToken[] _disposalTokens =
-            EzIPC.Init(typeof(YesAlreadyExtraIPC), "YesAlready", SafeWrapper.IPCException);
+            EzIPC.Init(typeof(YesAlreadyExtraIPC), "YesAlready", SafeWrapper.None);
 
         /// <summary>(甲) 取得一把記名的壓制租約；回 <see cref="Guid.Empty"/>＝提供端給不了。</summary>
         [EzIPC] internal static readonly Func<string, int, Guid> AcquireSuppressionFor;
@@ -158,6 +157,10 @@ namespace AutoDuty.IPC
 
         /// <summary>(甲) 交回一把租約。冪等。</summary>
         [EzIPC] internal static readonly Func<Guid, bool> ReleaseSuppression;
+        /// <summary>
+        /// 套件那支 <c>SetPluginEnabled</c> 的不包 SafeWrapper 版（同端點同型別）：沒擲例外＝真的寫進去了。
+        /// </summary>
+        [EzIPC("SetPluginEnabled")] internal static readonly Action<bool> SetPluginEnabledStrict;
 
         internal static void Dispose() => IPCSubscriber_Common.DisposeAll(_disposalTokens);
     }
