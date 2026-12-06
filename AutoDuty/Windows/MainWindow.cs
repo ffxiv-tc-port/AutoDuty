@@ -9,12 +9,9 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using ECommons;
 using ECommons.DalamudServices;
-using ECommons.EzSharedDataManager;
-using ECommons.Funding;
 using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using ECommons.Schedulers;
-using ECommons.Throttlers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using Dalamud.Bindings.ImGui;
 
@@ -40,7 +37,6 @@ public class MainWindow : Window, IDisposable
         };
         
         TitleBarButtons.Add(new() { Icon = FontAwesomeIcon.Cog, IconOffset = new(1, 1), Click = _ => OpenTab("Config") });
-        TitleBarButtons.Add(new() { ShowTooltip = () => ImGui.SetTooltip("Support Herculezz on Ko-fi".Loc()), Icon = FontAwesomeIcon.Heart, IconOffset = new(1, 1), Click = _ => GenericHelpers.ShellStart("https://ko-fi.com/Herculezz") });
     }
 
     internal static void SetCurrentTabName(string tabName)
@@ -505,36 +501,7 @@ public class MainWindow : Window, IDisposable
         }
     }
 
-    private static void KofiLink()
-    {
-        OpenTab(CurrentTabName);
-        if (EzThrottler.Throttle("KofiLink", 15000))
-        {
-            _ = new TickScheduler(delegate
-            {
-                GenericHelpers.ShellStart("https://ko-fi.com/Herculezz");
-            }, 500);
-        }
-    }
-
-    //ECommons
-    static uint ColorNormal
-    {
-        get
-        {
-            var vector1 = ImGuiEx.Vector4FromRGB(0x022594);
-            var vector2 = ImGuiEx.Vector4FromRGB(0x940238);
-
-            var gen = GradientColor.Get(vector1, vector2).ToUint();
-            var data = EzSharedData.GetOrCreate<uint[]>("ECommonsPatreonBannerRandomColor", [gen]);
-            if (!GradientColor.IsColorInRange(data[0].ToVector4(), vector1, vector2))
-            {
-                data[0] = gen;
-            }
-            return data[0];
-        }
-    }
-    public static void EzTabBar(string id, string? KoFiTransparent, string openTabName, ImGuiTabBarFlags flags, params (string name, Action function, Vector4? color, bool child)[] tabs)
+    public static void EzTabBar(string id, string openTabName, ImGuiTabBarFlags flags, params (string name, Action function, Vector4? color, bool child)[] tabs)
     {
         ImGui.BeginTabBar(id, flags);
         foreach (var x in tabs)
@@ -565,12 +532,11 @@ public class MainWindow : Window, IDisposable
                 }
             }
         }
-        if (KoFiTransparent != null) PatreonBanner.RightTransparentTab();
         ImGui.EndTabBar();
     }
 
     private static readonly List<(string, Action, Vector4?, bool)> tabList =
-    [("Main", MainTab.Draw, null, false), ("Build", BuildTab.Draw, null, false), ("Paths", PathsTab.Draw, null, false), ("Config", ConfigTab.Draw, null, false), ("排程器", PlannerTab.Draw, null, false), ("Info", InfoTab.Draw, null, false), ("Logs", LogTab.Draw, null, false),("Support AutoDuty", KofiLink, ImGui.ColorConvertU32ToFloat4(ColorNormal), false)
+    [("Main", MainTab.Draw, null, false), ("Build", BuildTab.Draw, null, false), ("Paths", PathsTab.Draw, null, false), ("Config", ConfigTab.Draw, null, false), ("排程器", PlannerTab.Draw, null, false), ("Info", InfoTab.Draw, null, false), ("Logs", LogTab.Draw, null, false)
     ];
 
     public override void Draw()
@@ -589,6 +555,6 @@ public class MainWindow : Window, IDisposable
         // 逾時計數畫在分頁列上面 —— 不管使用者在哪個分頁都掃得到,而且沒逾時就完全不畫。
         DrawTaskTimeoutStatus();
 
-        EzTabBar("MainTab", null, openTabName, ImGuiTabBarFlags.None, tabList.ToArray());
+        EzTabBar("MainTab", openTabName, ImGuiTabBarFlags.None, tabList.ToArray());
     }
 }
