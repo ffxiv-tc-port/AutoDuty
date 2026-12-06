@@ -18,7 +18,8 @@ internal sealed class YesAlreadyLeaseKeeper(
     Action<bool> setPluginEnabled,
     Func<long> now,
     Action<string> log,
-    Action<string> warn)
+    Action<string> warn,
+    Action<string> chat)
 {
     internal const string LeaseOwner = "AutoDuty";
 
@@ -55,6 +56,7 @@ internal sealed class YesAlreadyLeaseKeeper(
     private long _leaseExpiresAt;
 
     private bool _unreachableNoted;
+    private bool _fallbackNotified;
 
     internal bool HoldsLease => Suppressing && !LegacyEngaged && Lease != Guid.Empty;
 
@@ -86,8 +88,9 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (TryAcquire())
             return;
 
-        log("[AutoDuty] YesAlready 沒有壓制租約端點（沒安裝或版本太舊），退回舊的開關寫入");
-        if (!TryLegacy())
+        const string reason = "YesAlready 沒有壓制租約端點（沒安裝或版本太舊）";
+        log($"[AutoDuty] {reason}，退回舊的開關寫入");
+        if (!TryLegacy(reason))
             ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
     }
 
@@ -170,8 +173,9 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (TryAcquire())
             return;
 
-        log("[AutoDuty] 重新取得 YesAlready 壓制租約失敗，退回舊的開關寫入");
-        if (!TryLegacy())
+        const string reason = "原本的壓制租約失效、重新取得也失敗";
+        log($"[AutoDuty] {reason}，退回舊的開關寫入");
+        if (!TryLegacy(reason))
             ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
     }
 
@@ -304,8 +308,8 @@ internal sealed class YesAlreadyLeaseKeeper(
         return true;
     }
 
-    /// <summary>回 true＝<c>SetPluginEnabled(false)</c> 真的送到了。</summary>
-    private bool TryLegacy()
+    /// <summary>回 true＝<c>SetPluginEnabled(false)</c> 真的送到了；第一次真的退回時在聊天欄提示（每次載入一次）。</summary>
+    private bool TryLegacy(string reason)
     {
         try
         {
@@ -317,6 +321,11 @@ internal sealed class YesAlreadyLeaseKeeper(
         }
 
         LegacyEngaged = true;
+        if (!_fallbackNotified)
+        {
+            _fallbackNotified = true;
+            chat($"YesAlready：{reason}，改用舊做法——直接關閉 YesAlready 的總開關讓它不搶按視窗；AutoDuty 停止時會再把它打開。");
+        }
         return true;
     }
 

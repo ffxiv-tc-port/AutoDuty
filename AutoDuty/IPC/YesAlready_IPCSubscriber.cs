@@ -57,7 +57,8 @@ namespace AutoDuty.IPC
             state => YesAlreadyExtraIPC.SetPluginEnabledStrict(state),
             () => Environment.TickCount64,
             msg => Svc.Log.Information(msg),
-            msg => Svc.Log.Warning(msg));
+            msg => Svc.Log.Warning(msg),
+            msg => Svc.Chat.Print(msg, "AutoDuty"));
 
         internal static bool IsEnabled => IPCSubscriber_Common.IsReady("YesAlready");
 
