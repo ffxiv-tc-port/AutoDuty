@@ -95,7 +95,7 @@ namespace AutoDuty.Helpers
             if (GotoHelper.State != ActionState.Running && Svc.ClientState.TerritoryType != PlayerHelper.GetGrandCompanyTerritoryType(PlayerHelper.GetGrandCompany()))
             {
                 DebugLog("Moving to GC Supply");
-                if (Plugin.Configuration.AutoGCTurninUseTicket && InventoryHelper.ItemCount(_aetheryteTicketId) > 0)
+                if (Plugin.Configuration.AutoGCTurninUseTicket && Svc.ClientState.TerritoryType != GotoBarracksHelper.BarracksTerritoryType(PlayerHelper.GetGrandCompany()) && InventoryHelper.ItemCount(_aetheryteTicketId) > 0)
                 {
                     if (!PlayerHelper.IsCasting)
                         InventoryHelper.UseItem(_aetheryteTicketId);
