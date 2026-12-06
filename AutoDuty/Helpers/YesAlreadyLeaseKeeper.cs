@@ -7,7 +7,7 @@ namespace AutoDuty.Helpers;
 /// </summary>
 /// <remarks>
 /// 契約：傳進來的 IPC 委派<b>呼叫失敗要擲例外</b>（不包 SafeWrapper），這裡才分得出「回 false」和「沒叫到」。
-/// 🔴 只有呼叫真的成功才算數：YesAlready 重新載入的空窗內叫不到，壓制側保留原租約、解除側記成待交回，
+/// 🔴 只有呼叫真的成功才算數：YesAlready 重新載入的空窗內叫不到，壓制側保留原租約、解除側記成待交回／待寫回，
 /// 都由 <see cref="Tick"/> 節流重試。它重載會交接原租約，所以回來後先拿原租約續約或交回。
 /// </remarks>
 internal sealed class YesAlreadyLeaseKeeper(
@@ -16,9 +16,9 @@ internal sealed class YesAlreadyLeaseKeeper(
     Func<Guid, int, bool> renew,
     Func<Guid, bool> release,
     Action<bool> setPluginEnabled,
-    Action restoreLegacy,
     Func<long> now,
-    Action<string> log)
+    Action<string> log,
+    Action<string> warn)
 {
     internal const string LeaseOwner = "AutoDuty";
 
@@ -46,6 +46,9 @@ internal sealed class YesAlreadyLeaseKeeper(
     /// <summary>已解除但還沒交回成功的租約（心跳不再續它）；過了提供端的到期時刻就放掉不管。</summary>
     internal Guid PendingRelease { get; private set; }
 
+    /// <summary>已解除但 <c>SetPluginEnabled(true)</c> 還沒寫回成功。</summary>
+    internal bool PendingRestore { get; private set; }
+
     internal long NextAttemptAt { get; private set; }
 
     /// <summary>最後一次取得／續約成功時算出的提供端到期時刻。</summary>
@@ -64,12 +67,19 @@ internal sealed class YesAlreadyLeaseKeeper(
         Suppressing = true;
         _unreachableNoted = false;
 
-        // 上一趟還沒交回的直接接著用：那把租約本來就是我們的。
+        // 上一趟還沒交回／寫回的直接接著用：那把租約和關著的開關本來就是我們的。
         if (PendingRelease != Guid.Empty)
         {
             Lease = PendingRelease;
             PendingRelease = Guid.Empty;
             NextAttemptAt = 0;
+            return;
+        }
+
+        if (PendingRestore)
+        {
+            PendingRestore = false;
+            LegacyEngaged = true;
             return;
         }
 
@@ -81,10 +91,10 @@ internal sealed class YesAlreadyLeaseKeeper(
             ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
     }
 
-    /// <summary>解除。冪等；叫不到 YesAlready 時記成待交回，交給 <see cref="Tick"/>。</summary>
+    /// <summary>解除。冪等；叫不到 YesAlready 時記成待交回／待寫回，交給 <see cref="Tick"/>。</summary>
     internal void Disengage()
     {
-        if (!Suppressing && PendingRelease == Guid.Empty)
+        if (!Suppressing && PendingRelease == Guid.Empty && !PendingRestore)
             return;
 
         Suppressing = false;
@@ -99,7 +109,7 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (LegacyEngaged)
         {
             LegacyEngaged = false;
-            restoreLegacy();
+            PendingRestore = true;
         }
 
         NextAttemptAt = 0;
@@ -195,45 +205,66 @@ internal sealed class YesAlreadyLeaseKeeper(
     /// <summary>卸載時呼叫：還有沒做完的解除只記 log，不擲。</summary>
     internal void OnUnload()
     {
+        if (PendingRestore)
+            warn("[AutoDuty] 卸載時還沒把 YesAlready 的總開關寫回開啟（YesAlready 當時叫不到）；它可能仍是關閉的，請到 YesAlready 手動開啟");
         if (PendingRelease != Guid.Empty)
             log($"[AutoDuty] 卸載時還沒交回 YesAlready 壓制租約 {PendingRelease}，YesAlready 會在租期到時自己放掉");
     }
 
     private void TickPending()
     {
-        if (PendingRelease == Guid.Empty)
+        if (PendingRelease == Guid.Empty && !PendingRestore)
             return;
 
         if (now() < NextAttemptAt)
             return;
 
-        if (now() >= _leaseExpiresAt)
+        if (PendingRelease != Guid.Empty && now() >= _leaseExpiresAt)
         {
             log($"[AutoDuty] 待交回的 YesAlready 壓制租約 {PendingRelease} 已過租期，YesAlready 會自己放掉，不再交回");
             PendingRelease = Guid.Empty;
-            return;
         }
+
+        if (PendingRelease == Guid.Empty && !PendingRestore)
+            return;
 
         if (!SafeLoaded())
         {
-            ScheduleRetry("解除壓制時 YesAlready 沒有在載入中（可能正在重新載入），稍後再交回租約");
+            ScheduleRetry("解除壓制時 YesAlready 沒有在載入中（可能正在重新載入），稍後再交回租約／寫回開關");
             return;
         }
 
-        var lease = PendingRelease;
-        try
+        if (PendingRelease != Guid.Empty)
         {
-            release(lease);
-            PendingRelease = Guid.Empty;
-            log($"[AutoDuty] 已交回 YesAlready 壓制租約 {lease}");
-        }
-        catch
-        {
-            // 留著，下一輪再交。
+            var lease = PendingRelease;
+            try
+            {
+                release(lease);
+                PendingRelease = Guid.Empty;
+                log($"[AutoDuty] 已交回 YesAlready 壓制租約 {lease}");
+            }
+            catch
+            {
+                // 留著，下一輪再交。
+            }
         }
 
-        if (PendingRelease != Guid.Empty)
-            ScheduleRetry("解除壓制時叫不到 YesAlready，稍後再交回租約");
+        if (PendingRestore)
+        {
+            try
+            {
+                setPluginEnabled(true);
+                PendingRestore = false;
+                log("[AutoDuty] 已把 YesAlready 的總開關寫回開啟");
+            }
+            catch
+            {
+                // 留著，下一輪再寫。
+            }
+        }
+
+        if (PendingRelease != Guid.Empty || PendingRestore)
+            ScheduleRetry("解除壓制時叫不到 YesAlready，稍後再交回租約／寫回開關");
         else
             _unreachableNoted = false;
     }

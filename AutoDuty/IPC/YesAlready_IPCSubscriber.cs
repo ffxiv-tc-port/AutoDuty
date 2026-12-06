@@ -46,8 +46,8 @@ namespace AutoDuty.IPC
         private static readonly YesAlreadyIPC Pkg = new(SafeWrapper.IPCException);
 
         /// <remarks>
-        /// 狀態機在 <see cref="YesAlreadyLeaseKeeper"/>；這裡只接線。租約三支與 <c>SetPluginEnabled(false)</c>
-        /// 用不包 SafeWrapper 的側車（叫不到要擲例外才分得出來），解除時寫回開關照舊走套件那支。
+        /// 狀態機在 <see cref="YesAlreadyLeaseKeeper"/>；這裡只接線。租約三支與 <c>SetPluginEnabled</c>
+        /// 都用不包 SafeWrapper 的側車（叫不到要擲例外才分得出來）。
         /// </remarks>
         private static readonly YesAlreadyLeaseKeeper Keeper = new(
             () => IPCSubscriber_Common.IsReady("YesAlready"),
@@ -55,9 +55,9 @@ namespace AutoDuty.IPC
             (lease, ms) => YesAlreadyExtraIPC.RenewSuppressionFor(lease, ms),
             lease => YesAlreadyExtraIPC.ReleaseSuppression(lease),
             state => YesAlreadyExtraIPC.SetPluginEnabledStrict(state),
-            () => Pkg.SetPluginEnabled(true),
             () => Environment.TickCount64,
-            msg => Svc.Log.Information(msg));
+            msg => Svc.Log.Information(msg),
+            msg => Svc.Log.Warning(msg));
 
         internal static bool IsEnabled => IPCSubscriber_Common.IsReady("YesAlready");
 
