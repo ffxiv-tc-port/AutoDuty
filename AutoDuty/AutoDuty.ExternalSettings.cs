@@ -148,7 +148,8 @@ public sealed partial class AutoDuty
             PandorasBox_IPCSubscriber.SetFeatureEnabled("Auto-interact with Objects in Instances", on);
             if (on) _settingsActive &= ~SettingsActive.Pandora_Interact_Objects;
         }
-        if (YesAlready_IPCSubscriber.IsEnabled && _settingsActive.HasFlag(SettingsActive.YesAlready))
+        // 解除側不看 IsEnabled：停止那一刻 YesAlready 可能正在重新載入，交回／寫回由 Tick 等它回來補做。
+        if ((on || YesAlready_IPCSubscriber.IsEnabled) && _settingsActive.HasFlag(SettingsActive.YesAlready))
         {
             Svc.Log.Debug($"Setting YesAlready Enabled: {on}");
             YesAlready_IPCSubscriber.SetState(on);

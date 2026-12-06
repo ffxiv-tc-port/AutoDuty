@@ -72,7 +72,11 @@ namespace AutoDuty.IPC
 
         public static bool IsPluginEnabled() => Pkg.IsPluginEnabled();
 
-        internal static void Dispose() => YesAlreadyExtraIPC.Dispose();
+        internal static void Dispose()
+        {
+            Keeper.OnUnload();
+            YesAlreadyExtraIPC.Dispose();
+        }
 
         /// <summary>
         /// <paramref name="on"/>＝<see langword="false"/> 請 YesAlready 讓開；

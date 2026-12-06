@@ -7,8 +7,8 @@ namespace AutoDuty.Helpers;
 /// </summary>
 /// <remarks>
 /// 契約：傳進來的 IPC 委派<b>呼叫失敗要擲例外</b>（不包 SafeWrapper），這裡才分得出「回 false」和「沒叫到」。
-/// 🔴 只有呼叫真的成功才記成已壓住：YesAlready 重新載入的空窗內叫不到，保留原租約、稍後再試；
-/// 它重載會交接原租約，所以回來後先拿原租約續約。
+/// 🔴 只有呼叫真的成功才算數：YesAlready 重新載入的空窗內叫不到，壓制側保留原租約、解除側記成待交回，
+/// 都由 <see cref="Tick"/> 節流重試。它重載會交接原租約，所以回來後先拿原租約續約或交回。
 /// </remarks>
 internal sealed class YesAlreadyLeaseKeeper(
     Func<bool> providerLoaded,
@@ -28,7 +28,7 @@ internal sealed class YesAlreadyLeaseKeeper(
     /// <summary>續約間隔（30 秒）：要連續漏掉 9 次心跳租約才會真的過期。</summary>
     internal const int RenewIntervalMilliseconds = 30_000;
 
-    /// <summary>叫不到 YesAlready（重新載入空窗、或還沒壓住）時的重試間隔。</summary>
+    /// <summary>叫不到 YesAlready（重新載入空窗、或還沒壓住／還沒交回）時的重試間隔。</summary>
     internal const int RetryMilliseconds = 3_000;
 
     /// <summary>由 <see cref="Engage"/>／<see cref="Disengage"/> 驅動：我們認為現在應該壓著。</summary>
@@ -43,7 +43,13 @@ internal sealed class YesAlreadyLeaseKeeper(
     /// </summary>
     internal bool LegacyEngaged { get; private set; }
 
+    /// <summary>已解除但還沒交回成功的租約（心跳不再續它）；過了提供端的到期時刻就放掉不管。</summary>
+    internal Guid PendingRelease { get; private set; }
+
     internal long NextAttemptAt { get; private set; }
+
+    /// <summary>最後一次取得／續約成功時算出的提供端到期時刻。</summary>
+    private long _leaseExpiresAt;
 
     private bool _unreachableNoted;
 
@@ -58,6 +64,15 @@ internal sealed class YesAlreadyLeaseKeeper(
         Suppressing = true;
         _unreachableNoted = false;
 
+        // 上一趟還沒交回的直接接著用：那把租約本來就是我們的。
+        if (PendingRelease != Guid.Empty)
+        {
+            Lease = PendingRelease;
+            PendingRelease = Guid.Empty;
+            NextAttemptAt = 0;
+            return;
+        }
+
         if (TryAcquire())
             return;
 
@@ -66,23 +81,41 @@ internal sealed class YesAlreadyLeaseKeeper(
             ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
     }
 
-    /// <summary>解除。冪等。</summary>
+    /// <summary>解除。冪等；叫不到 YesAlready 時記成待交回，交給 <see cref="Tick"/>。</summary>
     internal void Disengage()
     {
+        if (!Suppressing && PendingRelease == Guid.Empty)
+            return;
+
         Suppressing = false;
-        ReleaseLease();
+        _unreachableNoted = false;
+
+        if (Lease != Guid.Empty)
+        {
+            PendingRelease = Lease;
+            Lease = Guid.Empty;
+        }
 
         if (LegacyEngaged)
         {
             LegacyEngaged = false;
             restoreLegacy();
         }
+
+        NextAttemptAt = 0;
+        TickPending();
     }
 
-    /// <summary>續約心跳；每幀呼叫，內部自行節流。</summary>
+    /// <summary>續約心跳／待解除重試；每幀呼叫，內部自行節流。</summary>
     internal void Tick()
     {
-        if (!Suppressing || LegacyEngaged)
+        if (!Suppressing)
+        {
+            TickPending();
+            return;
+        }
+
+        if (LegacyEngaged)
             return;
 
         if (now() < NextAttemptAt)
@@ -113,6 +146,7 @@ internal sealed class YesAlreadyLeaseKeeper(
 
             if (alive)
             {
+                _leaseExpiresAt = now() + LeaseMilliseconds;
                 if (_unreachableNoted)
                     log($"[AutoDuty] YesAlready 回來了，壓制租約 {Lease} 續約成功");
                 _unreachableNoted = false;
@@ -148,11 +182,60 @@ internal sealed class YesAlreadyLeaseKeeper(
         }
 
         if (alive)
+        {
+            _leaseExpiresAt = now() + LeaseMilliseconds;
             return true;
+        }
 
         log($"[AutoDuty] 按窗前確認 YesAlready 壓制租約 {Lease} 已經不在了，這次不按");
         NextAttemptAt = 0;
         return false;
+    }
+
+    /// <summary>卸載時呼叫：還有沒做完的解除只記 log，不擲。</summary>
+    internal void OnUnload()
+    {
+        if (PendingRelease != Guid.Empty)
+            log($"[AutoDuty] 卸載時還沒交回 YesAlready 壓制租約 {PendingRelease}，YesAlready 會在租期到時自己放掉");
+    }
+
+    private void TickPending()
+    {
+        if (PendingRelease == Guid.Empty)
+            return;
+
+        if (now() < NextAttemptAt)
+            return;
+
+        if (now() >= _leaseExpiresAt)
+        {
+            log($"[AutoDuty] 待交回的 YesAlready 壓制租約 {PendingRelease} 已過租期，YesAlready 會自己放掉，不再交回");
+            PendingRelease = Guid.Empty;
+            return;
+        }
+
+        if (!SafeLoaded())
+        {
+            ScheduleRetry("解除壓制時 YesAlready 沒有在載入中（可能正在重新載入），稍後再交回租約");
+            return;
+        }
+
+        var lease = PendingRelease;
+        try
+        {
+            release(lease);
+            PendingRelease = Guid.Empty;
+            log($"[AutoDuty] 已交回 YesAlready 壓制租約 {lease}");
+        }
+        catch
+        {
+            // 留著，下一輪再交。
+        }
+
+        if (PendingRelease != Guid.Empty)
+            ScheduleRetry("解除壓制時叫不到 YesAlready，稍後再交回租約");
+        else
+            _unreachableNoted = false;
     }
 
     private bool SafeLoaded()
@@ -185,6 +268,7 @@ internal sealed class YesAlreadyLeaseKeeper(
         Lease = lease;
         _unreachableNoted = false;
         NextAttemptAt = now() + RenewIntervalMilliseconds;
+        _leaseExpiresAt = now() + LeaseMilliseconds;
         log($"[AutoDuty] 已向 YesAlready 取得壓制租約 {lease}（{LeaseMilliseconds} 毫秒）");
         return true;
     }
@@ -211,27 +295,6 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (_unreachableNoted)
             return;
         _unreachableNoted = true;
-        log($"[AutoDuty] {reason}，每 {RetryMilliseconds} 毫秒再試一次（期間不按別的插件也會按的窗）");
-    }
-
-    /// <summary>交回租約（沒有就什麼都不做）。先清欄位再送出：送出途中擲例外的話手上這把也已經是廢的了。</summary>
-    private void ReleaseLease()
-    {
-        if (Lease == Guid.Empty)
-            return;
-
-        var lease = Lease;
-        Lease = Guid.Empty;
-
-        try
-        {
-            release(lease);
-        }
-        catch
-        {
-            // 交不回去也不要緊：提供端會讓它自行逾時。
-        }
-
-        log($"[AutoDuty] 已交回 YesAlready 壓制租約 {lease}");
+        log($"[AutoDuty] {reason}，每 {RetryMilliseconds} 毫秒再試一次" + (Suppressing ? "（期間不按別的插件也會按的窗）" : ""));
     }
 }
