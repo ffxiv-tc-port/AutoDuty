@@ -94,7 +94,9 @@ namespace AutoDuty.Windows
                     Patcher.Patch(ImGui.IsMouseClicked(ImGuiMouseButton.Right));
             }
             bool showJobSelection = _selectedDutyPath is { container.Paths.Count: > 1 };
-            ImGui.BeginTable("##PathTabContent", _selectedDutyPath != null ? 2 : 1);
+            // 回 false＝表格被裁掉:內容不畫、也不 EndTable(兩個 EndTable 都在這之後)。
+            if (!ImGui.BeginTable("##PathTabContent", _selectedDutyPath != null ? 2 : 1))
+                return;
 
             ImGuiStylePtr style = ImGui.GetStyle();
             ImGui.PushStyleColor(ImGuiCol.ChildBg, style.Colors[(int)ImGuiCol.FrameBg]);
