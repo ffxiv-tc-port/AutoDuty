@@ -5,6 +5,7 @@ using AutoDuty.IPC;
 using System.Collections.Generic;
 using Dalamud.Plugin.Services;
 using ECommons.Throttlers;
+using ECommons.LanguageHelpers;
 using System;
 
 namespace AutoDuty.Helpers
@@ -25,10 +26,32 @@ namespace AutoDuty.Helpers
                 this.TimeOut    = 2000;
                 this.gearsetter = false;
             }
+            this.noGearsetNotified = false;
             base.Start();
         }
 
         private bool gearsetter;
+        private bool noGearsetNotified;
+
+        // 原生 UpdateGearset 收到不合法編號只會在聊天欄印「指定的套裝存在問題。」並回 -1;
+        // Gearsetter 的推薦端點對 100 以上直接擲例外。兩者都改成不呼叫、每次執行只提示一次。
+        private unsafe bool TryGetCurrentGearset(RaptureGearsetModule* module, out int index)
+        {
+            index = module->CurrentGearsetIndex;
+            if (PlayerHelper.IsUsableGearset(module, index))
+                return true;
+
+            this.InfoLog($"No usable current gearset (index {index}); skipping gearset update{(this.gearsetter ? " and Gearsetter recommendations" : string.Empty)}");
+            if (!this.noGearsetNotified)
+            {
+                this.noGearsetNotified = true;
+                Svc.Chat.Print(this.gearsetter
+                                   ? "Auto Equip (Gearsetter): no gearset is in use, so no gear was changed and no gearset was updated. Gearsetter recommends upgrades per gearset; switch to a gearset first.".Loc()
+                                   : "Auto Equip: no gearset is in use, so the recommended gear stays on but no gearset was updated. Switch to a gearset first if you want it saved.".Loc(),
+                               "AutoDuty");
+            }
+            return false;
+        }
 
         protected override string Name        => nameof(AutoEquipHelper);
         protected override string DisplayName => "Auto Equip";
@@ -51,8 +74,8 @@ namespace AutoDuty.Helpers
             // RaptureGearsetModule.Instance() 是 FFXIVClientStructs 裡手寫的取得子,UIModule 尚未建立時會回 null。
             // 取進區域變數判空後同幀即用;為 null 時跳過更新裝備組,其餘收尾(狀態歸零、PortraitHelper)照常執行。
             RaptureGearsetModule* gearsetModule = RaptureGearsetModule.Instance();
-            if (gearsetModule != null)
-                gearsetModule->UpdateGearset(gearsetModule->CurrentGearsetIndex);
+            if (gearsetModule != null && this.TryGetCurrentGearset(gearsetModule, out int gearsetIndex))
+                gearsetModule->UpdateGearset(gearsetIndex);
 
             this._statesExecuted = AutoEquipState.None;
             this._index          = 0;
@@ -128,14 +151,24 @@ namespace AutoDuty.Helpers
             if (!this._statesExecuted.HasFlag(AutoEquipState.Updating_Gearset))
             {
                 DebugLog($"RaptureGearsetModule - UpdateGearset");
-                gearsetModule->UpdateGearset(gearsetModule->CurrentGearsetIndex);
+                if (!this.TryGetCurrentGearset(gearsetModule, out int gearsetIndex))
+                {
+                    this.Stop();
+                    return;
+                }
+                gearsetModule->UpdateGearset(gearsetIndex);
                 this._statesExecuted |= AutoEquipState.Updating_Gearset;
                 EzThrottler.Throttle("AutoEquipGearSetter", 500, true);
             }
             else if (!this._statesExecuted.HasFlag(AutoEquipState.Getting_Recommended_Gear))
             {
                 DebugLog($"Gearsetter_IPCSubscriber - GetRecommendationsForGearset");
-                this._gearset     =  Gearsetter_IPCSubscriber.GetRecommendationsForGearset((byte)gearsetModule->CurrentGearsetIndex);
+                if (!this.TryGetCurrentGearset(gearsetModule, out int gearsetIndex))
+                {
+                    this.Stop();
+                    return;
+                }
+                this._gearset     =  Gearsetter_IPCSubscriber.GetRecommendationsForGearset((byte)gearsetIndex);
                 this._statesExecuted |= AutoEquipState.Getting_Recommended_Gear;
             }
             else if (this._gearset != null && this._index < this._gearset.Count)
@@ -209,14 +242,24 @@ namespace AutoDuty.Helpers
             {
                 // Gearsetter returns the same ring slot for both hands if two instances of the same ring should be used. This allows equiping one of them and the other one.
                 DebugLog($"RaptureGearsetModule - UpdateGearsetSecondPass");
-                gearsetModule->UpdateGearset(gearsetModule->CurrentGearsetIndex);
+                if (!this.TryGetCurrentGearset(gearsetModule, out int gearsetIndex))
+                {
+                    this.Stop();
+                    return;
+                }
+                gearsetModule->UpdateGearset(gearsetIndex);
                 this._statesExecuted |= AutoEquipState.Updating_Gearset_Second_Pass;
                 EzThrottler.Throttle("AutoEquipGearSetter", 500, true);
             }
             else if (this._statesExecuted.HasFlag(AutoEquipState.Recommended_Gear_Need_Second_Pass) && !this._statesExecuted.HasFlag(AutoEquipState.Getting_Recommended_Gear_Second_Pass))
             {
                 DebugLog($"Gearsetter_IPCSubscriber - GetRecommendationsForGearset");
-                this._gearset     =  Gearsetter_IPCSubscriber.GetRecommendationsForGearset((byte)gearsetModule->CurrentGearsetIndex);
+                if (!this.TryGetCurrentGearset(gearsetModule, out int gearsetIndex))
+                {
+                    this.Stop();
+                    return;
+                }
+                this._gearset     =  Gearsetter_IPCSubscriber.GetRecommendationsForGearset((byte)gearsetIndex);
                 this._index       = 0;
                 this._statesExecuted |= AutoEquipState.Getting_Recommended_Gear_Second_Pass;
             }

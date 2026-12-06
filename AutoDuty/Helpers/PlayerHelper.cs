@@ -14,6 +14,7 @@ namespace AutoDuty.Helpers
     using System.Collections.Generic;
     using Dalamud.Utility;
     using FFXIVClientStructs.FFXIV.Client.Game.Control;
+    using FFXIVClientStructs.FFXIV.Client.UI.Misc;
     using Lumina.Excel.Sheets;
 
     internal static class PlayerHelper
@@ -186,6 +187,14 @@ namespace AutoDuty.Helpers
         }
 
         internal static unsafe bool InCombat => Svc.Condition[ConditionFlag.InCombat];
+
+        /// <summary>
+        /// 套裝編號能不能交給原生 <c>UpdateGearset</c>／<c>EquipGearset</c>：0～99 且該格存在，與遊戲自己的
+        /// <c>IsValidGearset</c> 同條件，但純讀欄位、不呼叫原生函式。沒有使用中的套裝時遊戲記成 255。
+        /// </summary>
+        internal static unsafe bool IsUsableGearset(RaptureGearsetModule* module, int index) =>
+            module != null && index is >= 0 and < 100
+            && module->Entries[index].Flags.HasFlag(RaptureGearsetModule.GearsetFlag.Exists);
 
         /*internal static unsafe short GetCurrentItemLevelFromGearSet(int gearsetId = -1, bool updateGearsetBeforeCheck = true)
         {
