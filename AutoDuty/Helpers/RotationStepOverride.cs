@@ -10,8 +10,26 @@ namespace AutoDuty.Helpers;
 internal sealed class RotationStepOverride<TTarget> where TTarget : class
 {
     private readonly List<TTarget> _targets = [];
+    private bool _skipNoted;
 
     internal bool Pending => _targets.Count > 0;
+
+    /// <summary>
+    /// 使用者實際的設定：現值為開，或現值是 OFF 暫寫的 false 而帳上記著（＝本來是開）。
+    /// 回 false＝路徑 Rotation 步驟不碰輪替插件（不承租 Wrath、不套 AutoDuty 的選目標模式）。
+    /// </summary>
+    internal bool UserManages(TTarget target, bool currentValue) => currentValue || _targets.Contains(target);
+
+    /// <summary>回 true＝<see cref="ResetSkipNotice"/> 之後第一次因設定關著而跳過 Rotation 步驟（呼叫端記一行）。</summary>
+    internal bool NoteSkip()
+    {
+        if (_skipNoted)
+            return false;
+        _skipNoted = true;
+        return true;
+    }
+
+    internal void ResetSkipNotice() => _skipNoted = false;
 
     /// <summary>回 true＝呼叫端現在要把 <paramref name="target"/> 的設定寫成 false（並登記存檔換值）。</summary>
     internal bool BeginOff(TTarget target, bool currentValue)

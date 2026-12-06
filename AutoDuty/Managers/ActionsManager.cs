@@ -255,10 +255,20 @@ namespace AutoDuty.Managers
 
         public void Rotation(PathAction action)
         {
-            if (action.Arguments[0].Equals("off", StringComparison.InvariantCultureIgnoreCase))
+            var config = Plugin.Configuration;
+            bool isOff = action.Arguments[0].Equals("off", StringComparison.InvariantCultureIgnoreCase);
+            bool isOn = action.Arguments[0].Equals("on", StringComparison.InvariantCultureIgnoreCase);
+            // 路徑步驟不越過使用者「不管輪替」的設定：關著就整步不動作（路徑要的「這段不開打」也跟著不生效）。
+            if ((isOff || isOn) && !_rotationStepOverride.UserManages(config, config.AutoManageRotationPluginState))
+            {
+                if (_rotationStepOverride.NoteSkip())
+                    Svc.Log.Information($"[AutoDuty] 「自動管理連段插件狀態」關著：路徑的 Rotation {action.Arguments[0]} 步驟不動輪替插件（不承租 Wrath Combo、不改它的選目標模式）；本場之後同類步驟不再記錄");
+                return;
+            }
+
+            if (isOff)
             {
                 // 執行期仍寫 false：StageMoving 等處每 5 秒的重開看的就是這格，路徑要的「這段不開打」靠它壓住；存檔時換回使用者的值。
-                var config = Plugin.Configuration;
                 if (_rotationStepOverride.BeginOff(config, config.AutoManageRotationPluginState))
                 {
                     ConfigOverrideHelper.RegisterInternal(AutoManageRotationField, config);
@@ -266,12 +276,14 @@ namespace AutoDuty.Managers
                 }
                 Plugin.SetRotationPluginSettings(false, true);
             }
-            else if (action.Arguments[0].Equals("on", StringComparison.InvariantCultureIgnoreCase))
+            else if (isOn)
             {
                 RestoreRotationStepOverride(null);
                 Plugin.SetRotationPluginSettings(true, true);
             }
         }
+
+        internal void ResetRotationStepSkipNotice() => _rotationStepOverride.ResetSkipNotice();
 
         /// <summary>這一份設定要被真的改成 false 並存檔：不再還原，也撤銷存檔換值（否則存檔會寫回 OFF 之前的開）。回 true＝原本記著帳。</summary>
         internal bool ForgetRotationStepOverride(global::AutoDuty.Windows.Configuration config)
