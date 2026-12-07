@@ -870,8 +870,39 @@ namespace AutoDuty.Managers
             Plugin.Action = $"MoveToObject: {objectDataId}";
 
             _taskManager.Enqueue(() => TryGetObjectIdByDataId(uint.Parse(objectDataId), out objectId), "MoveToObject-GetGameObject");
-            _taskManager.Enqueue(() => MovementHelper.Move(ResolveObject(objectId)), int.MaxValue, "MoveToObject-Move");
+            var gate = new NoProgressGate(MoveToObjectNoProgressMs, MoveToObjectMaxRestarts);
+            _taskManager.Enqueue(() => MoveToObjectStep(objectId, objectDataId, gate), int.MaxValue, "MoveToObject-Move");
             _taskManager.Enqueue(() => Plugin.Action = "");
+        }
+
+        internal const int MoveToObjectNoProgressMs = 15_000;
+        internal const int MoveToObjectMaxRestarts  = 2;
+
+        // 這一步不經 StageMoving,沒有 StuckHelper;只靠 vnav 的「沒有進展」讀值判斷卡住(讀不到＝0＝照舊等)。
+        private bool MoveToObjectStep(ulong? objectId, string objectDataId, NoProgressGate gate)
+        {
+            if (MovementHelper.Move(ResolveObject(objectId)))
+                return true;
+
+            int noProgressMs = VNavmesh_IPCSubscriber.Path_NoProgressMsOwned();
+            switch (gate.Observe(noProgressMs))
+            {
+                case NoProgressGate.Verdict.Restart:
+                    Svc.Log.Information($"[MoveToObject] 往物件 {objectDataId} 的路徑已 {noProgressMs / 1000} 秒沒有進展(門檻 {gate.ThresholdMs / 1000} 秒)。");
+                    Svc.Log.Information($"[MoveToObject] 停掉路徑重新尋路(第 {gate.Restarts}/{gate.MaxRestarts} 次)。");
+                    VNavmesh_IPCSubscriber.StopOwnNavigation();
+                    return false;
+                case NoProgressGate.Verdict.GiveUp:
+                    Svc.Log.Information($"[MoveToObject] 往物件 {objectDataId} 的路徑已 {noProgressMs / 1000} 秒沒有進展(門檻 {gate.ThresholdMs / 1000} 秒)。");
+                    Svc.Log.Information($"[MoveToObject] 重新尋路 {gate.MaxRestarts} 次後仍走不動,放棄移動、跳過這一步。");
+                    Svc.Chat.Print($"走向物件 {objectDataId} 時卡住:重新尋路 {gate.MaxRestarts} 次仍沒有進展,已放棄移動並跳過這一步。", "AutoDuty");
+                    VNavmesh_IPCSubscriber.StopOwnNavigation();
+                    // 與 Interactable 找不到目標同一個失敗出口:先清 Action 再中止任務鏈,否則 CheckFinishing 以為還在忙。
+                    Plugin.Action = "";
+                    _taskManager.Abort();
+                    return true;
+            }
+            return false;
         }
 
         public void TreasureCoffer(PathAction _)

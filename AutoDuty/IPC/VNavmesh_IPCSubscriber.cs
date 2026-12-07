@@ -154,6 +154,29 @@ namespace AutoDuty.IPC
         /// </summary>
         internal static VnavOwnedRouting.StopKind StopOwnNavigation() => Owned.StopOwn();
 
+        private static Dalamud.Plugin.Ipc.ICallGateSubscriber<string, int> _noProgressMsOwned;
+
+        /// <summary>
+        /// AutoDuty 自己的路徑距上次前進超過 1 碼的毫秒數;vnav 認定可以不動、不是我們的路徑、讀不到都回 0。
+        /// 刻意不經 EzIPC:舊版 vnav 沒這支時要在這裡接住 IpcError 當 0,不能讓例外穿到 Framework.Update。
+        /// </summary>
+        internal static int Path_NoProgressMsOwned()
+        {
+            try
+            {
+                _noProgressMsOwned ??= Svc.PluginInterface.GetIpcSubscriber<string, int>("vnavmesh.Path.NoProgressMsOwned");
+                return _noProgressMsOwned.InvokeFunc(VnavOwnedRouting.Owner);
+            }
+            catch (IpcError)
+            {
+                return 0;
+            }
+            catch (System.Reflection.TargetInvocationException)
+            {
+                return 0;
+            }
+        }
+
         // ── 以下走側車，理由見 IPCSubscriberSidecar.cs ──
         internal static Task<List<Vector3>> Nav_PathfindCancelable(Vector3 from, Vector3 to, bool fly, CancellationToken token) => VNavmeshExtraIPC.Nav_PathfindCancelable(from, to, fly, token);
         internal static void Nav_PathfindCancelAll()      => VNavmeshExtraIPC.Nav_PathfindCancelAll();
