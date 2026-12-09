@@ -30,10 +30,12 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   md5s:
+    permissions:
+      contents: write
     name: 重算 md5s.json
     runs-on: ubuntu-latest
     steps:
