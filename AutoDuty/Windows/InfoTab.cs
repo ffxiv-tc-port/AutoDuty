@@ -1,4 +1,5 @@
-﻿using ECommons;
+﻿using AutoDuty.Helpers;
+using ECommons;
 using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using Dalamud.Bindings.ImGui;
@@ -38,8 +39,8 @@ namespace AutoDuty.Windows
         private static void DrawFleetPluginList()
         {
             ImGui.NewLine();
-            ImGuiEx.TextWrapped("AutoDuty works with the plugins below. These links point at this fleet's own Traditional Chinese forks - AutoDuty will not install anything for you, because installing the international builds would replace your fork of the same plugin with a version that does not work here.".Loc());
-            ImGui.NewLine();
+            ImGui.TextUnformatted("Related plugins".Loc());
+            ImGuiHelper.HelpMarkerAllowWhenDisabled("AutoDuty works with the plugins below. These links point at this fleet's own Traditional Chinese forks - AutoDuty will not install anything for you, because installing the international builds would replace your fork of the same plugin with a version that does not work here.".Loc());
 
             if (!ImGui.BeginTable("##FleetPlugins", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH))
                 return;
@@ -95,17 +96,15 @@ namespace AutoDuty.Windows
             if (MainWindow.CurrentTabName != "Info")
                 MainWindow.CurrentTabName = "Info";
             ImGui.NewLine();
-            ImGuiEx.TextWrapped("For assistance with general setup for both AutoDuty and it's dependencies, be sure to check out the setup guide below for more information:".Loc());
-            ImGui.NewLine();
             ImGui.SetCursorPosX((ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("Information and Setup".Loc()).X) / 2);
             if (ImGui.Button("Information and Setup".Loc()))
                 Process.Start("explorer.exe", infoUrl);
-            ImGui.NewLine();
-            ImGuiEx.TextWrapped("The above guide also has information on the status of each path, such as Path maturity, module maturity, and general consistency of each path. You can also review additional notes or considerations, that may need to be made on your part for successful looping. For requests, issues, or contributions to AD, please use the AutoDuty Github to open an issue:".Loc());
+            ImGuiHelper.HelpMarkerAllowWhenDisabled("For assistance with general setup for both AutoDuty and it's dependencies, be sure to check out the setup guide below for more information:".Loc());
             ImGui.NewLine();
             ImGui.SetCursorPosX((ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("GitHub Issues".Loc()).X) / 2);
             if (ImGui.Button("GitHub Issues".Loc()))
                 Process.Start("explorer.exe", gitIssueUrl);
+            ImGuiHelper.HelpMarkerAllowWhenDisabled("The above guide also has information on the status of each path, such as Path maturity, module maturity, and general consistency of each path. You can also review additional notes or considerations, that may need to be made on your part for successful looping. For requests, issues, or contributions to AD, please use the AutoDuty Github to open an issue:".Loc());
             ImGui.NewLine();
             ImGuiEx.TextCentered("For everything else, join the discord!".Loc());
             ImGui.NewLine();

@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TcUiKit;
 
 namespace AutoDuty.Windows
 {
@@ -75,6 +76,15 @@ namespace AutoDuty.Windows
                     Svc.Log.Information($"[AutoDuty] 副本清單：{content.Name} ({content.TerritoryType}) 不能執行，但 DescribeCannotRun 找不到原因（與 CanRun 不同步）");
             }
             ImGui.TextDisabled("TerritoryType: ??".Loc(content.TerritoryType));
+        }
+
+        // 列上一行警示＋說明圖示，全文放 tooltip；兩者都可能畫在停用區段裡，所以用 kit（停用中也出得來、全亮）。
+        private static void DrawWarningLine(TcTone tone, string shortText, string detail)
+        {
+            var hovered = TcUi.Status(tone, shortText);
+            hovered |= TcUi.InfoMarker();
+            if (hovered)
+                TcUi.Tooltip(detail);
         }
 
         internal static void Draw()
@@ -268,16 +278,21 @@ namespace AutoDuty.Windows
                                 ImGui.SetScrollY(_currentStepIndex);
                             }
                             if (Plugin.InDungeon && Plugin.Actions.Count < 1 && !ContentPathsManager.DictionaryPaths.ContainsKey(Plugin.CurrentTerritoryContent.TerritoryType))
-                                ImGui.TextColored(new Vector4(0, 255, 0, 1), "No Path file was found for:\n??\n(??.json)\nin the Paths Folder:\n??\nPlease download from:\n??\nor Create in the Build Tab".Loc(TerritoryName.GetTerritoryName(Plugin.CurrentTerritoryContent.TerritoryType).Split('|')[1].Trim(), Plugin.CurrentTerritoryContent.TerritoryType, Plugin.PathsDirectory.FullName.Replace('\\', '/'), _pathsURL));
+                            {
+                                var hovered = TcUi.Status(TcTone.Warning, "No path file for this duty".Loc());
+                                hovered |= TcUi.InfoMarker();
+                                if (hovered)
+                                    TcUi.Tooltip("No Path file was found for:\n??\n(??.json)\nin the Paths Folder:\n??\nPlease download from:\n??\nor Create in the Build Tab".Loc(TerritoryName.GetTerritoryName(Plugin.CurrentTerritoryContent.TerritoryType).Split('|')[1].Trim(), Plugin.CurrentTerritoryContent.TerritoryType, Plugin.PathsDirectory.FullName.Replace('\\', '/'), _pathsURL));
+                            }
                         }
                         else
                         {
                             if (!VNavmesh_IPCSubscriber.IsEnabled && !Plugin.Configuration.UsingAlternativeMovementPlugin)
-                                ImGui.TextColored(new Vector4(255, 0, 0, 1), "AutoDuty Requires VNavmesh plugin to be Installed and Loaded\nPlease add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
+                                DrawWarningLine(TcTone.Error, "Requires vnavmesh (not installed or not loaded)".Loc(), "AutoDuty Requires VNavmesh plugin to be Installed and Loaded\nPlease add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
                             if (!BossMod_IPCSubscriber.IsEnabled && !Plugin.Configuration.UsingAlternativeBossPlugin)
-                                ImGui.TextColored(new Vector4(255, 0, 0, 1), "AutoDuty Requires BossMod plugin to be Installed and Loaded\nPlease add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
+                                DrawWarningLine(TcTone.Error, "Requires BossMod (not installed or not loaded)".Loc(), "AutoDuty Requires BossMod plugin to be Installed and Loaded\nPlease add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
                             if (!Wrath_IPCSubscriber.IsEnabled && !ReflectionHelper.RotationSolver_Reflection.RotationSolverEnabled && !BossMod_IPCSubscriber.IsEnabled && !Plugin.Configuration.UsingAlternativeRotationPlugin)
-                                ImGui.TextColored(new Vector4(255, 0, 0, 1), "AutoDuty Requires a Rotation plugin to be Installed and Loaded (Either Wrath Combo, Rotation Solver Reborn, or BossMod AutoRotation)".Loc());
+                                DrawWarningLine(TcTone.Error, "Requires a rotation plugin (none installed or loaded)".Loc(), "AutoDuty Requires a Rotation plugin to be Installed and Loaded (Either Wrath Combo, Rotation Solver Reborn, or BossMod AutoRotation)".Loc());
                         }
                         ImGui.EndListBox();
                     }
@@ -632,9 +647,9 @@ namespace AutoDuty.Windows
                     else
                     {
                         if (!VNavmesh_IPCSubscriber.IsEnabled)
-                            ImGuiEx.TextWrapped(new Vector4(255, 0, 0, 1), "AutoDuty requires vnavmesh plugin to be installed and loaded for proper navigation and movement. Please add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
+                            DrawWarningLine(TcTone.Error, "Requires vnavmesh (not installed or not loaded)".Loc(), "AutoDuty requires vnavmesh plugin to be installed and loaded for proper navigation and movement. Please add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
                         if (!BossMod_IPCSubscriber.IsEnabled)
-                            ImGuiEx.TextWrapped(new Vector4(255, 0, 0, 1), "AutoDuty requires BossMod plugin to be installed and loaded for proper mechanic handling. Please add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
+                            DrawWarningLine(TcTone.Error, "Requires BossMod (not installed or not loaded)".Loc(), "AutoDuty requires BossMod plugin to be installed and loaded for proper mechanic handling. Please add 3rd party repo:\nhttps://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/repo.json".Loc());
                     }
                     ImGui.EndListBox();
                 }

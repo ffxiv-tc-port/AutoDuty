@@ -16,6 +16,7 @@ using static AutoDuty.Updater.GitHubHelper;
 namespace AutoDuty.Windows
 {
     using ECommons.DalamudServices;
+    using Helpers;
 
     internal static class LogTab
     {
@@ -110,7 +111,7 @@ namespace AutoDuty.Windows
                 ImGui.EndPopup();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Click to open the Create Issue popup (after authenticating with github) to fill in the form and submit and issue to the Repo".Loc());
+                ImGuiEx.SetTooltip("Click to open the Create Issue popup (after authenticating with github) to fill in the form and submit and issue to the Repo".Loc());
             ImGui.SameLine();
             ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
             if (ImGuiEx.EnumCombo("##LogEventLevel", ref Plugin.Configuration.LogEventLevel))
@@ -126,7 +127,8 @@ namespace AutoDuty.Windows
 
             if (Plugin.Configuration.LogEventLevel < LogEventLevel.Information)
             {
-                ImGui.TextWrapped("AutoDuty can't change the log level dalamud uses. To see debug related things, you have to go in the dalamud log \"/xllog\" and set the appropriate level in the top left.".Loc());
+                ImGui.TextColored(ImGuiColors.DalamudYellow, "Also set Dalamud's own log level in /xllog".Loc());
+                ImGuiHelper.HelpMarkerAllowWhenDisabled("AutoDuty can't change the log level dalamud uses. To see debug related things, you have to go in the dalamud log \"/xllog\" and set the appropriate level in the top left.".Loc());
             }
 
             ImGuiEx.Spacing();
@@ -237,9 +239,12 @@ namespace AutoDuty.Windows
             ImGui.InputText("##TitleInput", ref _titleInput, 500);
             ImGui.Separator();
             ImGui.NewLine();
-            ImGui.TextWrapped("Please make sure someone else hasn't reported the same bug by going to the issues page and searching for a similar issue. If you find a similar issue, please react to the initial post with 👍 to increase its priority.".Loc());
+            ImGui.TextColored(ImGuiHelper.LinkColor, "Search the issues page for the same bug first (click to open)".Loc());
+            if (ImGui.IsItemHovered())
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
             if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
                 GenericHelpers.ShellStart("https://github.com/ffxiv-tc-port/AutoDuty/issues");
+            ImGuiHelper.HelpMarkerAllowWhenDisabled("Please make sure someone else hasn't reported the same bug by going to the issues page and searching for a similar issue. If you find a similar issue, please react to the initial post with 👍 to increase its priority.".Loc());
             ImGui.NewLine();
             ImGui.TextWrapped("What Happened?".Loc());
             ImGui.SameLine(0, 5);
