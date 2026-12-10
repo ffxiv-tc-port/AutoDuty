@@ -1,6 +1,8 @@
 ﻿using AutoDuty.Windows;
 using ECommons.DalamudServices;
+using ECommons.LanguageHelpers;
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -54,6 +56,8 @@ namespace AutoDuty.Updater
 
                 HashSet<string> doNotUpdatePathFiles = new(ConfigurationMain.Instance.GetCurrentConfig.DoNotUpdatePathFiles, StringComparer.OrdinalIgnoreCase);
 
+                await CleanupRemovedPathFilesAsync(list, doNotUpdatePathFiles);
+
                 var downloadList = list.Where(kvp => !doNotUpdatePathFiles.Contains(kvp.Key) && (!localFilesDictionary.ContainsKey(kvp.Key) || !localFilesDictionary[kvp.Key].Equals(kvp.Value, StringComparison.OrdinalIgnoreCase)));
 
                 foreach (var file in downloadList)
@@ -75,6 +79,68 @@ namespace AutoDuty.Updater
             {
                 Svc.Log.Error($"error patching path files: {ex}");
                 return false;
+            }
+        }
+
+        // 使用者自建的路徑檔每個檔名每次載入只記一次。
+        private static readonly ConcurrentDictionary<string, byte> UserCreatedLogged = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 刪掉路線庫已移除的舊路徑檔（本機改過的也刪）。破壞性動作:只在拿到非空的現行清單與已刪清單時做,
+        /// 任何一份拿不到就整段跳過;失敗不影響後面的下載。
+        /// </summary>
+        private static async Task CleanupRemovedPathFilesAsync(Dictionary<string, string> currentList, HashSet<string> doNotUpdatePathFiles)
+        {
+            try
+            {
+                if (currentList.Count == 0)
+                {
+                    Svc.Log.Information("Path repo list is empty; skipping removed path cleanup");
+                    return;
+                }
+
+                List<string>? removed = await GitHubHelper.GetRemovedPathFileListAsync();
+                if (removed == null)
+                    return;
+
+                // 正在跑的路線檔不刪:跑到一半換掉底下的檔沒有好處,下次更新再清。
+                string pathFile = Plugin.PathFile;
+                string? inUse = Plugin.States != PluginState.None && !string.IsNullOrEmpty(pathFile) ? Path.GetFileName(pathFile) : null;
+
+                RemovedPathCleanup.Result result = RemovedPathCleanup.Run(Plugin.PathsDirectory, currentList.Keys, removed, doNotUpdatePathFiles,
+                                                                          inUse, () => UnloadCts.IsCancellationRequested);
+
+                foreach (RemovedPathCleanup.Entry entry in result.Entries)
+                {
+                    switch (entry.Kind)
+                    {
+                        case RemovedPathCleanup.Kind.ProtectedByUser:
+                            Svc.Log.Information($"Removed path cleanup: kept '{entry.FileName}' (listed in Do Not Update path files)");
+                            break;
+                        case RemovedPathCleanup.Kind.InUse:
+                            Svc.Log.Information($"Removed path cleanup: kept '{entry.FileName}' for now (loaded by the running duty)");
+                            break;
+                        case RemovedPathCleanup.Kind.UserCreated:
+                            if (UserCreatedLogged.TryAdd(entry.FileName, 0))
+                                Svc.Log.Information($"Removed path cleanup: '{entry.FileName}' was never in the path repo; treating it as user-created and leaving it alone");
+                            break;
+                    }
+                }
+
+                foreach (string name in result.Deleted)
+                    Svc.Log.Information($"Removed path cleanup: deleted '{name}' (no longer in the path repo)");
+                foreach ((string name, string error) in result.Failed)
+                    Svc.Log.Warning($"Removed path cleanup: failed to delete '{name}': {error}");
+                if (result.Cancelled)
+                    Svc.Log.Information("Removed path cleanup stopped: plugin is unloading");
+
+                int deleted = result.Deleted.Count;
+                if (deleted > 0)
+                    _ = Svc.Framework.RunOnFrameworkThread(() => Svc.Chat.Print("Cleared ?? old path files that were removed from the path library (file names are in dalamud.log).".Loc(deleted), "AutoDuty"));
+            }
+            catch (Exception ex)
+            {
+                Svc.Log.Warning($"Removed path cleanup failed; path downloads continue: {ex}");
             }
         }
     }

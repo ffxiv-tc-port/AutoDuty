@@ -96,6 +96,24 @@ namespace AutoDuty.Updater
             }
         }
 
+        /// <summary>路線庫已刪的路徑檔名;拿不到（含 404）回 null,呼叫端整段跳過清理。</summary>
+        /// <remarks>來源必須與 <see cref="GetPathFileListAsync"/> 同一個 repo／分支,否則會把現行檔當已刪。</remarks>
+        internal static async Task<List<string>?> GetRemovedPathFileListAsync()
+        {
+            string url = PathRepoBaseUrl + "AutoDuty/Resources/removed_paths.json";
+            try
+            {
+                List<string>? list = await _gitHubClient.Value.GetFromJsonAsync<List<string>>(url);
+                LogFirstSuccess(url);
+                return list;
+            }
+            catch (Exception ex)
+            {
+                Svc.Log.Information($"Removed path list unavailable ({ex.GetType().Name}: {ex.Message}); skipping removed path cleanup this time");
+                return null;
+            }
+        }
+
         internal static async Task<UserCode?> GetUserCode()
         {
             try

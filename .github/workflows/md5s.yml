@@ -74,12 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- AutoDuty/Resources/md5s.json; then
+          # 已刪清單（removed_paths.json）由同一支腳本一起維護，兩份一起看、一起寫回。
+          if git diff --quiet -- AutoDuty/Resources/md5s.json AutoDuty/Resources/removed_paths.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "清單已是最新，什麼都不做。" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- AutoDuty/Resources/md5s.json
+            git diff --stat -- AutoDuty/Resources/md5s.json AutoDuty/Resources/removed_paths.json
           fi
 
       - name: commit + push
@@ -90,16 +91,22 @@ jobs:
           git config user.name "Claude Sonnet 5"
           git config user.email "noreply@anthropic.com"
 
-          # 只 add 這一個檔。多 add 一個對不上的路徑會讓整批都不進暫存區，
+          # 只 add 這兩個追蹤中的檔。多 add 一個對不上的路徑會讓整批都不進暫存區，
           # 而後面的 commit 照樣成功、產出一顆內容不全的 commit。
-          git add -- AutoDuty/Resources/md5s.json
+          git add -- AutoDuty/Resources/md5s.json AutoDuty/Resources/removed_paths.json
 
-          # 🔴 只准動這一個檔。真的動到別的，寧可停下來。
+          # 🔴 只准動這兩個檔。真的動到別的，寧可停下來。
           touched="$(git diff --cached --name-only)"
-          if [ "$touched" != "AutoDuty/Resources/md5s.json" ]; then
-            echo "::error title=改動範圍不對::$touched"
+          if [ -z "$touched" ]; then
+            echo "::error title=沒有暫存到任何檔::git add 沒有生效"
             exit 1
           fi
+          for f in $touched; do
+            case "$f" in
+              AutoDuty/Resources/md5s.json|AutoDuty/Resources/removed_paths.json) ;;
+              *) echo "::error title=改動範圍不對::$touched"; exit 1 ;;
+            esac
+          done
 
           # 主旨會被 changelog 逐字讀，所以走檔案不用 -m 接中文。
           printf '%s\n' "自動重算路徑檔派送清單 md5s.json" > "$RUNNER_TEMP/md5-msg.txt"
