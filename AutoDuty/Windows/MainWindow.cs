@@ -14,6 +14,7 @@ using ECommons.LanguageHelpers;
 using ECommons.Schedulers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace AutoDuty.Windows;
 
@@ -177,6 +178,24 @@ public class MainWindow : Window, IDisposable
 
     internal static void GotoAndActions()
     {
+        // 設定層面停用（功能沒開、也沒用覆寫按鈕）＝恆按不下去 ⇒ 不畫，併成列尾一行計數；
+        // 該格此刻要畫 Stop 的照舊畫出。暫時停用（別的動作在跑）照舊畫成灰色。
+        var cfg = Plugin.Configuration;
+        bool turninOff = !cfg.AutoGCTurnin && !cfg.OverrideOverlayButtons || !cfg.TurninButton;
+        bool desynthOff = !cfg.AutoDesynth && !cfg.OverrideOverlayButtons || !cfg.DesynthButton;
+        bool extractOff = !cfg.AutoExtract && !cfg.OverrideOverlayButtons || !cfg.ExtractButton;
+        bool repairOff = !cfg.AutoRepair && !cfg.OverrideOverlayButtons || !cfg.RepairButton;
+        bool equipOff = !cfg.AutoEquipRecommendedGear && !cfg.OverrideOverlayButtons || !cfg.EquipButton;
+        bool cofferOff = cfg is { AutoOpenCoffers: false, OverrideOverlayButtons: false } || !cfg.CofferButton;
+        bool ttOff = !cfg.TripleTriadEnabled && (!cfg.OverrideOverlayButtons || !cfg.TTButton);
+        bool turninHidden = turninOff && GCTurninHelper.State != ActionState.Running;
+        bool desynthHidden = desynthOff && DesynthHelper.State != ActionState.Running;
+        bool extractHidden = extractOff && ExtractHelper.State != ActionState.Running;
+        bool repairHidden = repairOff && RepairHelper.State != ActionState.Running;
+        bool equipHidden = equipOff && AutoEquipHelper.State != ActionState.Running;
+        bool cofferHidden = cofferOff && CofferHelper.State != ActionState.Running;
+        bool ttHidden = ttOff && !(GotoHelper.State == ActionState.Running && TripleTriadCardUseHelper.State != ActionState.Running && TripleTriadCardSellHelper.State != ActionState.Running);
+
         if(Plugin.States.HasFlag(PluginState.Other))
         {
             if(ImGui.Button("Stop".Loc()))
@@ -249,8 +268,10 @@ public class MainWindow : Window, IDisposable
 
 
 
+            if (!turninHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(!Plugin.Configuration.AutoGCTurnin && !Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.TurninButton))
+            using (ImRaii.Disabled(turninOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && GCTurninHelper.State != ActionState.Running))
                 {
@@ -275,8 +296,11 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
+            if (!desynthHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(!Plugin.Configuration.AutoDesynth && !Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.DesynthButton))
+            using (ImRaii.Disabled(desynthOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && DesynthHelper.State != ActionState.Running))
                 {
@@ -293,8 +317,11 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
+            if (!extractHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(!Plugin.Configuration.AutoExtract && !Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.ExtractButton))
+            using (ImRaii.Disabled(extractOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && ExtractHelper.State != ActionState.Running))
                 {
@@ -319,9 +346,12 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
             
+            if (!repairHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(!Plugin.Configuration.AutoRepair && !Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.RepairButton))
+            using (ImRaii.Disabled(repairOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && RepairHelper.State != ActionState.Running))
                 {
@@ -346,8 +376,11 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
+            if (!equipHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(!Plugin.Configuration.AutoEquipRecommendedGear && !Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.EquipButton))
+            using (ImRaii.Disabled(equipOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && AutoEquipHelper.State != ActionState.Running))
                 {
@@ -372,9 +405,12 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
 
+            if (!cofferHidden)
+            {
             ImGui.SameLine(0, 5);
-            using (ImRaii.Disabled(Plugin.Configuration is { AutoOpenCoffers: false, OverrideOverlayButtons: false } || !Plugin.Configuration.CofferButton))
+            using (ImRaii.Disabled(cofferOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other) && CofferHelper.State != ActionState.Running))
                 {
@@ -391,9 +427,12 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
-            ImGui.SameLine(0, 5);
+            }
 
-            using (ImRaii.Disabled(!Plugin.Configuration.TripleTriadEnabled && (!Plugin.Configuration.OverrideOverlayButtons || !Plugin.Configuration.TTButton)))
+            if (!ttHidden)
+            {
+            ImGui.SameLine(0, 5);
+            using (ImRaii.Disabled(ttOff))
             {
                 using (ImRaii.Disabled(Plugin.States.HasFlag(PluginState.Other)))
                 {
@@ -409,6 +448,7 @@ public class MainWindow : Window, IDisposable
                     }
                 }
             }
+            }
 
             if (ImGui.BeginPopup("TTPopup"))
             {
@@ -419,6 +459,45 @@ public class MainWindow : Window, IDisposable
                 ImGui.EndPopup();
             }
         }
+
+        int hiddenCount = (turninHidden ? 1 : 0) + (desynthHidden ? 1 : 0) + (extractHidden ? 1 : 0) + (repairHidden ? 1 : 0)
+                          + (equipHidden ? 1 : 0) + (cofferHidden ? 1 : 0) + (ttHidden ? 1 : 0);
+        if (hiddenCount > 0)
+        {
+            ImGui.SameLine(0, 5);
+            if (TcUi.Status(TcTone.Unknown, HiddenActionsText(hiddenCount)))
+            {
+                var names = new List<string>(7);
+                if (turninHidden) names.Add("TurnIn".Loc());
+                if (desynthHidden) names.Add("Desynth".Loc());
+                if (extractHidden) names.Add("Extract".Loc());
+                if (repairHidden) names.Add("Repair".Loc());
+                if (equipHidden) names.Add("Equip".Loc());
+                if (cofferHidden) names.Add("Coffers".Loc());
+                if (ttHidden) names.Add("Triple Triad".Loc());
+                TcUi.Tooltip("Not enabled: ??".Loc(string.Join(", ".Loc(), names))
+                             + "\n" + "To show them, turn on the matching auto feature in Config under ?? or ??; or in ?? tick ??, then tick ?? and pick the buttons to show".Loc(
+                                 "Pre-Loop Initialization Settings".Loc(), "Between Loop Settings".Loc(), "Window & Overlay Settings".Loc(),
+                                 "Show Overlay".Loc(), "Override Overlay Buttons".Loc()));
+            }
+        }
+    }
+
+    private static int hiddenActionsCount = -1;
+    private static string? hiddenActionsTemplate;
+    private static string hiddenActionsText = "";
+
+    // 只在數量或語言（譯文模板換了）改變時才重組，避免每幀配置字串。
+    private static string HiddenActionsText(int count)
+    {
+        var template = "(?? quick actions not enabled)".Loc();
+        if (count != hiddenActionsCount || !ReferenceEquals(template, hiddenActionsTemplate))
+        {
+            hiddenActionsCount = count;
+            hiddenActionsTemplate = template;
+            hiddenActionsText = "(?? quick actions not enabled)".Loc(count);
+        }
+        return hiddenActionsText;
     }
 
     /// <summary>
