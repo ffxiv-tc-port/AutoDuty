@@ -1118,7 +1118,18 @@ namespace AutoDuty.Managers
             // 快 40 幾秒才會變成 IsTargetable（推測是伺服器依序處理每個玩家的領取）。TaskManager 的
             // 預設逾時只有 10 秒（TimeLimitMS），而 AutoDuty 的實例是 AbortOnTimeout=false ⇒ 逾時會
             // 直接放行往下跑、objectId 還是 null，接著整個互動被放棄，材料永遠拿不到。拉長到 90 秒。
-            _taskManager.Enqueue(() => Player.Character->InCombat || (objectId = Svc.Objects.Where(x => dataIds.Contains(x.BaseId) && x.IsTargetable).OrderBy(GetDistanceToPlayer).FirstOrDefault()?.GameObjectId) != null, 90000, "Interactable-GetGameObjectUnlessInCombat");
+            InteractableWaitDiag waitDiag = new();
+            _taskManager.Enqueue(() =>
+            {
+                if (Player.Character->InCombat || (objectId = Svc.Objects.Where(x => dataIds.Contains(x.BaseId) && x.IsTargetable).OrderBy(GetDistanceToPlayer).FirstOrDefault()?.GameObjectId) != null)
+                {
+                    waitDiag.LogResolvedIfLogged(objectId != null);
+                    return true;
+                }
+
+                waitDiag.LogOnceIfSlow(dataIds);
+                return false;
+            }, 90000, "Interactable-GetGameObjectUnlessInCombat");
             _taskManager.Enqueue(() => { Plugin.Action = $"Interactable: {ResolveObject(objectId)?.BaseId}"; }, "Interactable-SetActionVar");
             _taskManager.Enqueue(() =>
             {
@@ -1140,6 +1151,40 @@ namespace AutoDuty.Managers
                 }, "Interactable-InCombatCheck");
             _taskManager.Enqueue(() => ResolveObject(objectId)?.IsTargetable ?? true, "Interactable-WaitGameObjectTargetable");
             _taskManager.Enqueue(() => Interactable(objectId), "Interactable-InteractableLoop");
+        }
+
+        /// <summary>
+        /// 等可互動物件的診斷:脫戰後超過 <see cref="SlowMs"/> 還等不到可選取的同 DataId 物件,記一次現場
+        /// （物件在不在、可不可選、距離）;之後等到了再記一行結果。只記、不改行為。
+        /// </summary>
+        private sealed class InteractableWaitDiag
+        {
+            private const long SlowMs = 10_000;
+            private long _startMs = -1;
+            private bool _logged;
+
+            public void LogOnceIfSlow(List<uint> dataIds)
+            {
+                long now = Environment.TickCount64;
+                if (_startMs < 0)
+                    _startMs = now;
+                if (_logged || now - _startMs < SlowMs)
+                    return;
+
+                _logged = true;
+                List<string> seen = [];
+                foreach (IGameObject obj in Svc.Objects)
+                    if (dataIds.Contains(obj.BaseId))
+                        seen.Add($"{obj.Name.TextValue}#{obj.BaseId} 可選取={obj.IsTargetable} 距離={GetDistanceToPlayer(obj):F1}m 種類={obj.ObjectKind}");
+                Svc.Log.Information($"[Interactable] 等可互動物件已 {(now - _startMs) / 1000} 秒（DataId {string.Join("/", dataIds)}，第 {Plugin.Indexer} 步，戰鬥中={Svc.Condition[ConditionFlag.InCombat]}）："
+                                  + (seen.Count == 0 ? "物件表裡沒有同 DataId 的物件" : string.Join("；", seen)));
+            }
+
+            public void LogResolvedIfLogged(bool found)
+            {
+                if (_logged)
+                    Svc.Log.Information($"[Interactable] 等了 {(Environment.TickCount64 - _startMs) / 1000} 秒後{(found ? "找到可選取的物件" : "進入戰鬥")}，繼續這一步");
+            }
         }
 
         private bool TryGetObjectIdRegex(string input, out string output) => (RegexHelper.ObjectIdRegex().Match(input).Success ? output = RegexHelper.ObjectIdRegex().Match(input).Captures.First().Value : output = string.Empty) != string.Empty;
