@@ -180,7 +180,8 @@ namespace AutoDuty.Managers
                     }
 
                     //temporary while w2w gets integrated
-                    if (!defaultPath.W2WFound && Plugin.Configuration.W2WJobs.HasJob(job.Value))
+                    // 先判職業再讀 W2WFound:後者會載入整個預設路徑檔,不在 W2W 職業清單就不必付這個成本。
+                    if (Plugin.Configuration.W2WJobs.HasJob(job.Value) && !defaultPath.W2WFound)
                     {
                         for (int index = 0; index < this.Paths.Count; index++)
                         {
@@ -273,7 +274,7 @@ namespace AutoDuty.Managers
                         try
                         {
                             RevivalFound = false;
-                            W2WFound     = false;
+                            w2wFound     = false;
 
                             string json;
 
@@ -287,7 +288,7 @@ namespace AutoDuty.Managers
                                 LearnedWaitStore.ApplyShared(FileName, pathFile.Actions);
 
                             RevivalFound = PathFile.Actions.Any(x => x.Tag.HasFlag(ActionTag.Revival));
-                            W2WFound     = PathFile.Actions.Any(x => x.Tag.HasFlag(ActionTag.W2W));
+                            w2wFound     = PathFile.Actions.Any(x => x.Tag.HasFlag(ActionTag.W2W));
                             
                             /*
                             if (this.pathFile.Meta.LastUpdatedVersion < 189)
@@ -363,7 +364,17 @@ namespace AutoDuty.Managers
 
             public List<PathAction> Actions      => PathFile.Actions;
             public bool             RevivalFound { get; private set; }
-            public bool             W2WFound { get; private set; }
+            private bool w2wFound;
+
+            /// <summary>路徑裡有沒有標 W2W 的步驟。讀它會觸發 <see cref="PathFile"/> 的延遲載入:旗標只在載入時算出,沒載入就判恆為 false。</summary>
+            public bool W2WFound
+            {
+                get
+                {
+                    _ = this.PathFile;
+                    return this.w2wFound;
+                }
+            }
         }
     }
 
