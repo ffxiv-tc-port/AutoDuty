@@ -531,6 +531,26 @@ public sealed partial class AutoDuty
         }
     }
 
+    /// <summary>
+    /// 開跑時記一行選了哪個路線檔與原因。原因不隨索引保存,這裡用同一套規則重選一次比對:索引不同＝主視窗手動換過。
+    /// </summary>
+    private void LogPathChoiceAtStart()
+    {
+        uint territory = Svc.ClientState.TerritoryType;
+        if (!ContentPathsManager.DictionaryPaths.TryGetValue(territory, out ContentPathsManager.ContentPathContainer? container)
+            || CurrentPath < 0 || CurrentPath >= container.Paths.Count)
+        {
+            Svc.Log.Information($"[路線] 開跑：區域 {territory} 沒有可用的路線檔");
+            return;
+        }
+
+        ContentPathsManager.DutyPath path = container.Paths[CurrentPath];
+        Job job = PlayerHelper.GetJob();
+        container.SelectPath(out int ruleIndex, out ContentPathsManager.PathSelectReason reason, job);
+        string why = ruleIndex == CurrentPath ? reason.Describe() : $"主視窗手動選的（自動規則會選第 {ruleIndex + 1} 條：{reason.Describe()}）";
+        Svc.Log.Information($"[路線] 開跑：{path.FileName}（區域 {territory}，第 {CurrentPath + 1}／{container.Paths.Count} 條，職業 {job}，原因：{why}）");
+    }
+
     public void StartNavigation(bool startFromZero = true)
     {
         Svc.Log.Debug($"StartNavigation: startFromZero={startFromZero}");
@@ -539,6 +559,7 @@ public sealed partial class AutoDuty
             CurrentTerritoryContent = content;
             PathFile = ContentPathsManager.BuildDefaultPathFilePath(Svc.ClientState.TerritoryType, content.EnglishName);
             LoadPath();
+            LogPathChoiceAtStart();
         }
         else
         {

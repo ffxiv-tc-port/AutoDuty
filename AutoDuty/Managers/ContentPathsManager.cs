@@ -110,6 +110,31 @@ namespace AutoDuty.Managers
             return builder.ToString().TrimEnd('.', ' ');
         }
 
+        internal enum PathSelectReason
+        {
+            NoPaths,
+            /// <summary>讀不到職業,退回第一條。</summary>
+            NoJob,
+            OnlyPath,
+            /// <summary>主視窗存過「這個職業用這條」。</summary>
+            SavedSelection,
+            /// <summary>職業在 W2W 清單、預設路線沒有 W2W 步驟,退回檔名帶 W2W 標記的那條。</summary>
+            W2WFallback,
+            /// <summary>有多條、沒有存檔選擇也沒退回 W2W,用第一條。</summary>
+            Default,
+        }
+
+        internal static string Describe(this PathSelectReason reason) => reason switch
+        {
+            PathSelectReason.NoPaths        => "沒有可用路線",
+            PathSelectReason.NoJob          => "讀不到職業，用第一條",
+            PathSelectReason.OnlyPath       => "只有這一條",
+            PathSelectReason.SavedSelection => "主視窗存過的職業選擇",
+            PathSelectReason.W2WFallback    => "W2W 退回（職業在 W2W 清單、預設路線沒有 W2W 步驟）",
+            PathSelectReason.Default        => "預設（第一條）",
+            _                               => reason.ToString(),
+        };
+
         internal class ContentPathContainer
         {
             public ContentPathContainer(Content content)
@@ -133,7 +158,9 @@ namespace AutoDuty.Managers
 
             private readonly HashSet<string> loggedMissingSelections = [];
 
-            public DutyPath? SelectPath(out int pathIndex, Job? job = null)
+            public DutyPath? SelectPath(out int pathIndex, Job? job = null) => this.SelectPath(out pathIndex, out _, job);
+
+            public DutyPath? SelectPath(out int pathIndex, out PathSelectReason reason, Job? job = null)
             {
                 // Paths 可能是空的:RemoveInvalidPaths() 會把解析失敗的 path 從容器裡拿掉,
                 // 但**不會**把因此空掉的容器從 DictionaryPaths 移除 ⇒ 某個副本的路徑檔全部
@@ -143,6 +170,7 @@ namespace AutoDuty.Managers
                 if (this.Paths.Count == 0)
                 {
                     pathIndex = -1;
+                    reason    = PathSelectReason.NoPaths;
                     return null;
                 }
 
@@ -153,6 +181,7 @@ namespace AutoDuty.Managers
                 if (job == null)
                 {
                     pathIndex = 0;
+                    reason    = PathSelectReason.NoJob;
                     return defaultPath;
                 }
 
@@ -169,6 +198,7 @@ namespace AutoDuty.Managers
                                 if (pInx >= 0 && pInx < this.Paths.Count)
                                 {
                                     pathIndex = pInx;
+                                    reason    = PathSelectReason.SavedSelection;
                                     return this.Paths[pathIndex];
                                 }
 
@@ -189,6 +219,7 @@ namespace AutoDuty.Managers
                             if (curPath.Contains(PathIdentifiers.W2W))
                             {
                                 pathIndex = index;
+                                reason    = PathSelectReason.W2WFallback;
                                 return this.Paths[index];
                             }
                         }
@@ -196,6 +227,7 @@ namespace AutoDuty.Managers
                 }
 
                 pathIndex = 0;
+                reason    = this.Paths.Count > 1 ? PathSelectReason.Default : PathSelectReason.OnlyPath;
                 return defaultPath;
             }
 
