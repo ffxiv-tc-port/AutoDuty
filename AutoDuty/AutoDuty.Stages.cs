@@ -549,6 +549,33 @@ public sealed partial class AutoDuty
         container.SelectPath(out int ruleIndex, out ContentPathsManager.PathSelectReason reason, job);
         string why = ruleIndex == CurrentPath ? reason.Describe() : $"主視窗手動選的（自動規則會選第 {ruleIndex + 1} 條：{reason.Describe()}）";
         Svc.Log.Information($"[路線] 開跑：{path.FileName}（區域 {territory}，第 {CurrentPath + 1}／{container.Paths.Count} 條，職業 {job}，原因：{why}）");
+        HintW2WForNonTank(path, job, why);
+    }
+
+    // 每個「路線檔＋職業」每次載入只提示一次。
+    private readonly HashSet<string> _w2wNonTankHinted = [];
+
+    /// <summary>
+    /// 非坦克要照「拉整區」（W2W）走時在聊天欄提示一次:檔名帶 W2W 標記的路線,
+    /// 或職業被列進 W2W 清單、這條路線又有 W2W 步驟（解除限制時不算,那是設定「解限視同 W2W」的本意）。
+    /// </summary>
+    private void HintW2WForNonTank(ContentPathsManager.DutyPath path, Job job, string why)
+    {
+        if (JobWithRole.Tanks.HasJob(job))
+            return;
+
+        bool w2wNamed = path.Name.Contains(PathIdentifiers.W2W);
+        bool w2wSteps = !w2wNamed && Configuration.W2WJobs.HasJob(job) && !Configuration.IsUnsyncActive() && path.W2WFound;
+        if ((!w2wNamed && !w2wSteps) || !_w2wNonTankHinted.Add($"{path.FileName}|{job}"))
+            return;
+
+        string? sheetName = Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>().GetRowOrDefault((uint)job)?.Name.ExtractText();
+        string  jobName   = string.IsNullOrEmpty(sheetName) ? job.ToString() : sheetName;
+        string  message   = w2wNamed
+                                ? "Using the W2W (wall-to-wall pull) path ?? while your job ?? is not a tank (reason: ??). If that is not intended, set the jobs in the W2W section of AutoDuty settings back to tanks, or pick another path in the main window.".Loc(path.Name, jobName, why)
+                                : "Your job ?? is not a tank but is in the W2W job list, so the W2W (wall-to-wall pull) steps of path ?? will run. If that is not intended, set the jobs in the W2W section of AutoDuty settings back to tanks.".Loc(jobName, path.Name);
+        Svc.Chat.Print(message, "AutoDuty");
+        Svc.Log.Information($"[路線] 非坦克走 W2W：{path.FileName}，職業 {job}，{(w2wNamed ? "檔名帶 W2W 標記" : "職業在 W2W 清單、路線有 W2W 步驟")}，已在聊天欄提示");
     }
 
     public void StartNavigation(bool startFromZero = true)
