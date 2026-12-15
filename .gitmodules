@@ -1,6 +1,16 @@
 [submodule "ECommons"]
 	path = ECommons
-	url = https://github.com/ffxivcode/ECommons
+	url = https://github.com/ffxiv-tc-port/ECommons.git
+	branch = tc-7.30
+[submodule "ECommons.IPC"]
+	path = ECommons.IPC
+	url = https://github.com/ffxiv-tc-port/ECommons.IPC.git
+	branch = tc-7.30
+[submodule "WrathCombo.API"]
+	path = WrathCombo.API
+	url = https://github.com/ffxiv-tc-port/WrathCombo.API.git
+	branch = tc-7.30
 [submodule "ffxiv_pictomancy"]
 	path = ffxiv_pictomancy
-	url = https://github.com/sourpuh/ffxiv_pictomancy
+	url = https://github.com/ffxiv-tc-port/Pictomancy.git
+	branch = tc-7.30

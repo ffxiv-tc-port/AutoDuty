@@ -19,27 +19,9 @@ namespace AutoDuty.Helpers
         // What do you mean just (BindingFlags) 60 isn't great ?
         private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-        private static class YesAlready_Reflection
-        {
-            internal static bool IsEnabled => DalamudReflector.TryGetDalamudPlugin("YesAlready", out _, false, true);
-
-            internal static void SetPluginEnabled(bool trueFalse)
-            {
-                if (DalamudReflector.TryGetDalamudPlugin("YesAlready", out var pl, false, true))
-                    pl.GetFoP("Config").SetFoP("Enabled", trueFalse);
-            }
-
-            internal static bool GetPluginEnabled()
-            {
-                if (DalamudReflector.TryGetDalamudPlugin("YesAlready", out var pl, false, true))
-                    return (bool)pl.GetFoP("Config").GetFoP("Enabled");
-                else return false;
-            }
-        }
-
         internal static class RotationSolver_Reflection
         { 
-            internal static bool RotationSolverEnabled => DalamudReflector.TryGetDalamudPlugin("RotationSolver", out _, false, true);
+            internal static bool RotationSolverEnabled => IPCSubscriber_Common.IsReady("RotationSolver");
 
             internal static bool GetState => DalamudReflector.TryGetDalamudPlugin("RotationSolver", out var pl, false, true) && (bool)Assembly.GetAssembly(pl.GetType()).GetType("RotationSolver.Commands.RSCommands").GetField("_lastState", All).GetValue(null);
 
@@ -55,13 +37,13 @@ namespace AutoDuty.Helpers
                 switch (stateType)
                 {
                     case StateTypeEnum.Manual:
-                        new Chat().ExecuteCommand("/rotation manual");
+                        Chat.ExecuteCommand("/rotation manual");
                         break;
                     case StateTypeEnum.Auto:
-                        new Chat().ExecuteCommand("/rotation auto");
+                        Chat.ExecuteCommand("/rotation auto");
                         break;
                     default:
-                        new Chat().ExecuteCommand("/rotation cancel");
+                        Chat.ExecuteCommand("/rotation cancel");
                         break;
                 }
             }

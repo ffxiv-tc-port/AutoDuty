@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace AutoDuty.Data
@@ -17,12 +18,6 @@ namespace AutoDuty.Data
         {
             public string Message { get; set; } = string.Empty;
             public LogEventLevel LogEventLevel { get; set; }
-        }
-
-        public class Message
-        {
-            public string Sender { get; set; } = string.Empty;
-            public List<PathAction> Action { get; set; } = [];
         }
 
         public class Content
@@ -122,6 +117,15 @@ namespace AutoDuty.Data
                 Changelog = [],
                 Notes = []
             };
+
+            /// <summary>
+            /// 路線檔的唯一讀入點。回傳值與 <see cref="Actions"/> 保證不是 null;內容是 null 或沒有步驟清單時擲
+            /// <see cref="JsonException"/>,與其他解析失敗走同一條路。
+            /// </summary>
+            public static PathFile Parse(string json) =>
+                JsonSerializer.Deserialize<PathFile>(json, global::AutoDuty.Windows.BuildTab.jsonSerializerOptions) is { Actions: not null } file
+                    ? file
+                    : throw new JsonException("path file has no action list");
         }
 
         public class PathAction
@@ -139,8 +143,60 @@ namespace AutoDuty.Data
             [JsonPropertyName("arguments")]
             public List<string> Arguments { get; set; } = [];
 
+            /// <summary>
+            /// 這個步驟的執行條件。空集合＝無條件執行(與加入本欄位之前的行為完全相同)。
+            /// 全部成立才執行,任何一個不成立就整步跳過。
+            /// </summary>
+            [JsonPropertyName("conditions")]
+            public List<PathActionCondition> Conditions { get; set; } = [];
+
+            /// <summary>
+            /// 移動途中的持續條件。空集合＝不檢查。任何一個不成立就中止這一步、直接往下一步。
+            /// 少了這個欄位,上游路徑檔裡的條件會被 System.Text.Json 靜默丟掉。
+            /// </summary>
+            [JsonPropertyName("conditionsWhile")]
+            public List<PathActionCondition> ConditionsWhile { get; set; } = [];
+
+            /// <summary>
+            /// 離開條件。空集合＝照舊做完就往下。不成立時不推進,從頭重做這一步,直到全部成立
+            /// （或達到 <see cref="UntilMaxRedo"/>）。
+            /// </summary>
+            [JsonPropertyName("conditionsUntil")]
+            public List<PathActionCondition> ConditionsUntil { get; set; } = [];
+
+            /// <summary>
+            /// 離開條件不成立時最多重做幾次;超過就停下並標「需要幫忙」,不往下走。0＝不限(加入本欄位之前的行為)。
+            /// </summary>
+            /// <remarks>本 fork 自有欄位,上游沒有;值為 0 時不寫出,建置分頁存檔不會讓其他路徑檔多出這個鍵。</remarks>
+            [JsonPropertyName("untilMaxRedo")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+            public int UntilMaxRedo { get; set; }
+
+            /// <summary>
+            /// 站在這一步的定點等待（Wait 計時中）時，暫時請 BossMod AI 不要自動移動與閃避；血量不足時不壓制。false＝既有行為。
+            /// </summary>
+            /// <remarks>本 fork 自有欄位;刻意不做成 <see cref="Flags"/> 的新列舉值:舊版插件讀到不認得的列舉字串會整份路徑讀取失敗,未知的布林鍵則只會被忽略。</remarks>
+            [JsonPropertyName("holdPosition")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+            public bool HoldPosition { get; set; }
+
             [JsonPropertyName("note")]
             public string Note { get; set; } = string.Empty;
+
+            /// <summary>
+            /// 這個步驟的旗標。預設 <see cref="PathActionFlags.None"/>(＝加入本欄位之前的行為)。
+            /// 上游把原本寫在 <see cref="Note"/> 裡的 <c>!TankClose</c> 慣例換成了這個欄位,
+            /// 所以少了它,取回上游路徑檔時整個標記會被靜默丟掉(System.Text.Json 預設忽略未對應成員)。
+            /// </summary>
+            [JsonConverter(typeof(JsonStringEnumConverter))]
+            [JsonPropertyName("flags")]
+            public PathActionFlags Flags { get; set; } = PathActionFlags.None;
+
+            /// <summary>深複本：用存路線檔的同一套序列化往返，條件（多型）與所有清單都是新物件。</summary>
+            /// <remarks>不用 ECommons <c>JSONClone</c>：那是 Newtonsoft，不認本型別的 STJ 屬性，抽象條件型別也建不出來。</remarks>
+            public PathAction DeepClone(JsonSerializerOptions options) =>
+                JsonSerializer.Deserialize<PathAction>(JsonSerializer.Serialize(this, options), options)
+                ?? throw new JsonException("PathAction 往返序列化得到 null");
         }
 
         public class PathFileMetaData

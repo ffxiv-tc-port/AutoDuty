@@ -11,7 +11,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -24,7 +28,11 @@
       "Arguments": [
         "2500"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -37,7 +45,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -50,7 +62,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -63,7 +79,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -76,7 +96,11 @@
       "Arguments": [
         "2500"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -89,7 +113,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -102,7 +130,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Revival",
@@ -113,7 +145,11 @@
         "Z": 0.0
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -124,7 +160,11 @@
         "Z": 40.84859
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -135,7 +175,11 @@
         "Z": 5.9204926
       },
       "Arguments": [],
-      "Note": "Chirurgeon General"
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "Chirurgeon General",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -146,7 +190,11 @@
         "Z": -25.19606
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -159,7 +207,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -170,7 +222,11 @@
         "Z": -40.984848
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -183,7 +239,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -196,7 +256,11 @@
       "Arguments": [
         "IsReady"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -209,7 +273,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -222,7 +290,11 @@
       "Arguments": [
         "2500"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Treasure",
@@ -233,7 +305,11 @@
         "Z": -129.10977
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -246,7 +322,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -259,20 +339,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
-    },
-    {
-      "Tag": "W2W",
-      "Name": "Wait",
-      "Position": {
-        "X": 120.51746,
-        "Y": -490.94412,
-        "Z": -181.58107
-      },
-      "Arguments": [
-        "2500"
-      ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -285,7 +356,28 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
+    },
+    {
+      "Tag": "W2W",
+      "Name": "Wait",
+      "Position": {
+        "X": 120.51746,
+        "Y": -490.94412,
+        "Z": -181.58107
+      },
+      "Arguments": [
+        "2500"
+      ],
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Treasure",
@@ -296,7 +388,11 @@
         "Z": -199.03227
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -307,7 +403,11 @@
         "Z": -194.35382
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -320,7 +420,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Revival",
@@ -331,7 +435,11 @@
         "Z": 0.0
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -342,7 +450,11 @@
         "Z": -228.66226
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -353,7 +465,11 @@
         "Z": -257.8255
       },
       "Arguments": [],
-      "Note": "Headsman"
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "Headsman",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -366,7 +482,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -379,7 +499,11 @@
       "Arguments": [
         "2500"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Treasure",
@@ -390,7 +514,11 @@
         "Z": -174.37683
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -403,7 +531,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -416,7 +548,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -427,7 +563,11 @@
         "Z": -151.62737
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -440,7 +580,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -453,7 +597,11 @@
       "Arguments": [
         "IsReady"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -466,7 +614,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -479,7 +631,11 @@
       "Arguments": [
         "2500"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Treasure",
@@ -490,7 +646,11 @@
         "Z": 188.40088
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -501,7 +661,11 @@
         "Z": 193.27481
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "W2W",
@@ -514,7 +678,11 @@
       "Arguments": [
         "true"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -525,7 +693,11 @@
         "Z": 181.98979
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -538,7 +710,11 @@
       "Arguments": [
         "false"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "Revival",
@@ -549,7 +725,11 @@
         "Z": 0.0
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -560,7 +740,11 @@
         "Z": 133.51065
       },
       "Arguments": [],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -571,9 +755,33 @@
         "Z": 121.73173
       },
       "Arguments": [
-        "false"
+        ""
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [
+        {
+          "$type": "AutoDuty.Data.PathActionConditionDistance, AutoDuty",
+          "origin": "Location",
+          "originId": 0,
+          "originLoc": {
+            "X": -0.44679523,
+            "Y": -388.95013,
+            "Z": 129.025
+          },
+          "target": "Player",
+          "targetId": 0,
+          "targetLoc": {
+            "X": 0.0,
+            "Y": 0.0,
+            "Z": 0.0
+          },
+          "operatorValue": "<",
+          "distance": 50.0
+        }
+      ],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -586,7 +794,11 @@
       "Arguments": [
         "IsReady"
       ],
-      "Note": ""
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "",
+      "Flags": "None"
     },
     {
       "Tag": "None",
@@ -597,7 +809,11 @@
         "Z": -4.7156987
       },
       "Arguments": [],
-      "Note": "Immortal Remains"
+      "Conditions": [],
+      "ConditionsWhile": [],
+      "ConditionsUntil": [],
+      "Note": "Immortal Remains",
+      "Flags": "None"
     }
   ],
   "Meta": {
@@ -606,6 +822,22 @@
       {
         "Version": 230,
         "Change": "Adjusted Wait in W2W pulls, and Revival points before b1 and b2"
+      },
+      {
+        "Version": 284,
+        "Change": "Adjusted 2nd pull in 2nd arm"
+      },
+      {
+        "Version": 304,
+        "Change": "Version update"
+      },
+      {
+        "Version": 375,
+        "Change": "B3 entrance smoothened"
+      },
+      {
+        "Version": 396,
+        "Change": "B3 entrance smoothened v2"
       }
     ],
     "Notes": []
