@@ -117,31 +117,9 @@ namespace AutoDuty.Helpers
                 return true;
             }
 
-            int ordinal     = 0;   // step 是執行清單裡第幾個同身分的步驟(1 起算)
-            int memoryTotal = 0;
-
-            for (int i = 0; i < memory.Count; i++)
-            {
-                if (!SameStep(memory[i], step))
-                    continue;
-
-                memoryTotal++;
-                if (i <= memoryIndex)
-                    ordinal = memoryTotal;
-            }
-
-            int diskTotal = 0;
-            int nth       = -1;
-
-            for (int i = 0; i < disk.Count; i++)
-            {
-                if (!SameStep(disk[i], step))
-                    continue;
-
-                diskTotal++;
-                if (diskTotal == ordinal)
-                    nth = i;
-            }
+            // ordinal：step 是執行清單裡第幾個同身分的步驟(1 起算)
+            (int ordinal, int memoryTotal) = LearnedWaitStore.OrdinalOf(memory, memoryIndex, a => SameStep(a, step));
+            (int diskTotal, int nth)       = LearnedWaitStore.FindNth(disk, ordinal, a => SameStep(a, step));
 
             if (diskTotal == 0)
             {

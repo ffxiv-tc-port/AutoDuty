@@ -94,6 +94,36 @@ namespace AutoDuty.Helpers
             a.Position.X == x && a.Position.Y == y && a.Position.Z == z &&
             arg0 != null && OriginalArg0(a) == arg0;
 
+        /// <summary>符合 <paramref name="same"/> 的步驟共幾個，以及第 <paramref name="index"/> 步是其中第幾個（1 起算；取 index 以前最後一個符合的序位）。</summary>
+        internal static (int Ordinal, int Count) OrdinalOf(IReadOnlyList<PathAction> steps, int index, Func<PathAction, bool> same)
+        {
+            int ordinal = 0, count = 0;
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (!same(steps[i]))
+                    continue;
+                count++;
+                if (i <= index)
+                    ordinal = count;
+            }
+            return (ordinal, count);
+        }
+
+        /// <summary>符合 <paramref name="same"/> 的步驟共幾個，以及其中第 <paramref name="ordinal"/> 個（1 起算）在第幾步；沒有＝-1。</summary>
+        internal static (int Count, int Index) FindNth(IReadOnlyList<PathAction> steps, int ordinal, Func<PathAction, bool> same)
+        {
+            int count = 0, nth = -1;
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (!same(steps[i]))
+                    continue;
+                count++;
+                if (count == ordinal)
+                    nth = i;
+            }
+            return (count, nth);
+        }
+
         /// <summary>從路線檔（未疊學到值）的第 <paramref name="index"/> 步建一筆紀錄；該步沒有參數回 null。</summary>
         internal static LearnedWait? BuildEntry(string fileName, IReadOnlyList<PathAction> disk, int index, string value)
         {
@@ -101,15 +131,7 @@ namespace AutoDuty.Helpers
                 return null;
 
             PathAction step = disk[index];
-            int ordinal = 0, count = 0;
-            for (int i = 0; i < disk.Count; i++)
-            {
-                if (!SameIdentity(disk[i], step.Name, step.Position.X, step.Position.Y, step.Position.Z, original))
-                    continue;
-                count++;
-                if (i <= index)
-                    ordinal = count;
-            }
+            (int ordinal, int count) = OrdinalOf(disk, index, a => SameIdentity(a, step.Name, step.Position.X, step.Position.Y, step.Position.Z, original));
 
             return new LearnedWait
             {
@@ -124,15 +146,7 @@ namespace AutoDuty.Helpers
             List<LearnedWaitResolution> result = [];
             foreach (LearnedWait e in entries)
             {
-                int count = 0, nth = -1;
-                for (int i = 0; i < actions.Count; i++)
-                {
-                    if (!SameIdentity(actions[i], e.Name, e.X, e.Y, e.Z, e.Original))
-                        continue;
-                    count++;
-                    if (count == e.Ordinal)
-                        nth = i;
-                }
+                (int count, int nth) = FindNth(actions, e.Ordinal, a => SameIdentity(a, e.Name, e.X, e.Y, e.Z, e.Original));
 
                 if (count == e.Count && nth >= 0)
                 {
