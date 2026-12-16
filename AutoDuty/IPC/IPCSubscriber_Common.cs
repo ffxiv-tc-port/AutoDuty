@@ -1,4 +1,5 @@
-﻿using Dalamud.Plugin;
+﻿using AutoDuty.Helpers;
+using Dalamud.Plugin;
 using ECommons.DalamudServices;
 using ECommons.EzIpcManager;
 using ECommons.IPC.Subscribers.AutoRetainer;
@@ -95,13 +96,8 @@ namespace AutoDuty.IPC
         // Dalamud 從載入插件的執行緒、持著插件清單鎖時呼叫：只作廢快照，不在這裡讀清單。
         private static void OnActivePluginsChanged(IActivePluginsChangedEventArgs args) => Interlocked.Increment(ref _installedGeneration);
 
-        /// <summary>同一個端點的故障訊息重印間隔（毫秒）。</summary>
-        private const long ProviderFaultLogIntervalMs = 10000;
-
-        /// <summary>節流表上限，避免端點名意外發散時無限成長。</summary>
-        private const int MaxTrackedFaultKeys = 64;
-
-        private static readonly Dictionary<string, long> ProviderFaultLogTimes = new Dictionary<string, long>();
+        /// <summary>同一個端點的故障訊息每 10 秒重印一次；節流表上限 64 鍵，避免端點名意外發散時無限成長。</summary>
+        private static readonly KeyedLogThrottle ProviderFaultLog = new(10000, 64);
 
         /// <summary>
         /// 提供端的端點實作自己擲了例外（被 <c>Delegate.DynamicInvoke</c> 包成
@@ -112,32 +108,17 @@ namespace AutoDuty.IPC
         /// 🔴 寫 <c>Information</c>：這是要使用者回報的診斷。
         /// </para>
         /// <para>
-        /// 🔴 自帶節流字典而不是用 <c>EzThrottler</c>：後者是整個外掛共用的靜態 <c>Dictionary</c>
+        /// 🔴 節流用 <see cref="KeyedLogThrottle"/>（自帶字典＋鎖）而不是 <c>EzThrottler</c>：後者是整個外掛共用的靜態 <c>Dictionary</c>
         /// 且零同步，並行插入弄壞的是整張表 —— 連帶弄壞外掛裡所有模組的節流。
-        /// 鎖內只碰字典，不寫 log、不做 I/O、不呼叫別的外掛。
         /// </para>
         /// </remarks>
         internal static void ReportProviderFault(string pluginName, string endpoint, Exception ex)
         {
-            if (!ShouldLogProviderFault(endpoint))
+            if (!ProviderFaultLog.ShouldLog(endpoint))
                 return;
 
             Exception inner = ex.InnerException ?? ex;
             Svc.Log.Information($"[IPC] {pluginName} 的「{endpoint}」端點自己擲了例外，這一次當成「沒有開始」處理：{inner.GetType().Name}: {inner.Message}。這通常代表對方那一側現在做不到這件事（例如導航網格還沒載入）；持續出現請連同這一行回報。");
-        }
-
-        private static bool ShouldLogProviderFault(string key)
-        {
-            long now = Environment.TickCount64;
-            lock (ProviderFaultLogTimes)
-            {
-                if (ProviderFaultLogTimes.TryGetValue(key, out long last) && now - last < ProviderFaultLogIntervalMs)
-                    return false;
-                if (ProviderFaultLogTimes.Count >= MaxTrackedFaultKeys && !ProviderFaultLogTimes.ContainsKey(key))
-                    ProviderFaultLogTimes.Clear();
-                ProviderFaultLogTimes[key] = now;
-                return true;
-            }
         }
 
         internal static void DisposeAll(EzIPCDisposalToken[] _disposalTokens)

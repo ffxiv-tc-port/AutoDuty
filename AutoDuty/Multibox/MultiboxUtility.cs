@@ -1009,13 +1009,8 @@ public static class MultiboxUtility
     private static readonly System.Action<string, Exception> LogDrainFailure =
         (what, e) => ErrorLog($"{what} failed on the framework thread: {e}");
 
-    /// <summary>同一則卸載期訊息的重印間隔(毫秒)。</summary>
-    private const long UnloadLogIntervalMs = 10000;
-
-    /// <summary>節流表上限,避免鍵意外發散時無限成長。</summary>
-    private const int MaxTrackedUnloadKeys = 32;
-
-    private static readonly Dictionary<string, long> UnloadLogTimes = [];
+    /// <summary>同一則卸載期訊息每 10 秒重印一次;節流表上限 32 鍵,避免鍵意外發散時無限成長。</summary>
+    private static readonly KeyedLogThrottle UnloadLog = new(10000, 32);
 
     /// <summary>
     /// 判斷「現在是不是 Dalamud 卸載期,而且我不在 framework 執行緒上」。
@@ -1030,7 +1025,7 @@ public static class MultiboxUtility
     /// <para>
     /// 📌 <b>已經在 framework 執行緒上時一律回 false</b>(那本來就是安全的執行緒)。
     /// 🔴 節流刻意<b>不用</b> <c>EzThrottler</c>:那是整個外掛共用的靜態 <c>Dictionary</c> 且零同步,
-    /// 而這條路徑跑在連線執行緒上;所以自帶字典＋自己的鎖,而且<b>鎖內只碰字典</b>:不寫 log、不做 I/O。
+    /// 而這條路徑跑在連線執行緒上;所以用自帶鎖的 <see cref="KeyedLogThrottle"/>。
     /// 📌 診斷寫 Information:這是要使用者回報的診斷。
     /// </para>
     /// </remarks>
@@ -1039,25 +1034,10 @@ public static class MultiboxUtility
         if (!Svc.Framework.IsFrameworkUnloading || Svc.Framework.IsInFrameworkUpdateThread)
             return false;
 
-        if (ShouldLogUnload(what))
+        if (UnloadLog.ShouldLog(what))
             Svc.Log.Information($"[Multibox] Dalamud 正在卸載,已跳過「{what}」。卸載期的 RunOnTick 會就地在呼叫端的執行緒上執行,保護不了原生記憶體存取;此時多開功能失效可以接受,遊戲崩潰不行。");
 
         return true;
-    }
-
-    /// <summary>首次必放行,之後每 <see cref="UnloadLogIntervalMs"/> 毫秒放行一次。</summary>
-    private static bool ShouldLogUnload(string key)
-    {
-        long now = Environment.TickCount64;
-        lock (UnloadLogTimes)
-        {
-            if (UnloadLogTimes.TryGetValue(key, out long last) && now - last < UnloadLogIntervalMs)
-                return false;
-            if (UnloadLogTimes.Count >= MaxTrackedUnloadKeys && !UnloadLogTimes.ContainsKey(key))
-                UnloadLogTimes.Clear();
-            UnloadLogTimes[key] = now;
-            return true;
-        }
     }
 
     private static void DebugLog(string message) =>
