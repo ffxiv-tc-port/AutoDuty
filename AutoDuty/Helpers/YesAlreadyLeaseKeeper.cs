@@ -89,10 +89,7 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (TryAcquire())
             return;
 
-        const string reason = "YesAlready 沒有壓制租約端點（沒安裝或版本太舊）";
-        log($"[AutoDuty] {reason}，退回舊的開關寫入");
-        if (!TryLegacy(reason))
-            ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
+        FallBackToLegacy("YesAlready 沒有壓制租約端點（沒安裝或版本太舊）");
     }
 
     /// <summary>解除。冪等；叫不到 YesAlready 時記成待交回／待寫回，交給 <see cref="Tick"/>。</summary>
@@ -174,10 +171,7 @@ internal sealed class YesAlreadyLeaseKeeper(
         if (TryAcquire())
             return;
 
-        const string reason = "原本的壓制租約失效、重新取得也失敗";
-        log($"[AutoDuty] {reason}，退回舊的開關寫入");
-        if (!TryLegacy(reason))
-            ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
+        FallBackToLegacy("原本的壓制租約失效、重新取得也失敗");
     }
 
     /// <summary>按「別的插件也會按」的窗之前當場確認租約還活著（順便續約）。回 false＝不准按。</summary>
@@ -297,16 +291,18 @@ internal sealed class YesAlreadyLeaseKeeper(
         return true;
     }
 
-    /// <summary>回 true＝<c>SetPluginEnabled(false)</c> 真的送到了；第一次真的退回時在聊天欄提示（每次載入一次）。</summary>
-    private bool TryLegacy(string reason)
+    /// <summary>給不出租約時退回舊的開關寫入；<c>SetPluginEnabled(false)</c> 沒送到就排重試。第一次真的退回時在聊天欄提示（每次載入一次）。</summary>
+    private void FallBackToLegacy(string reason)
     {
+        log($"[AutoDuty] {reason}，退回舊的開關寫入");
         try
         {
             setPluginEnabled(false);
         }
         catch
         {
-            return false;
+            ScheduleRetry("退回舊的開關寫入也沒叫到 YesAlready");
+            return;
         }
 
         LegacyEngaged = true;
@@ -315,7 +311,6 @@ internal sealed class YesAlreadyLeaseKeeper(
             _fallbackNotified = true;
             chat($"YesAlready：{reason}，改用舊做法——直接關閉 YesAlready 的總開關讓它不搶按視窗；AutoDuty 停止時會再把它打開。");
         }
-        return true;
     }
 
     private void ScheduleRetry(string reason)
