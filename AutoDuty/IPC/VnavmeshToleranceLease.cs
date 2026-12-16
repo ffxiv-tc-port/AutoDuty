@@ -139,21 +139,7 @@ namespace AutoDuty.IPC
                     return;
                 }
 
-                lease = TryAcquire(now);
-                if (lease == Guid.Empty)
-                {
-                    WriteLegacy(tolerance);
-                    return;
-                }
-
-                if (VNavmeshExtraIPC.Path_SetLeasedTolerance(lease, tolerance))
-                    return;
-
-                // 剛拿到就套不上（幾乎不可能）。🔴 這裡刻意不重設重探冷卻，
-                // 否則會變成「取得 → 套不上 → 立刻再取得」的每幀迴圈，把 vnavmesh 的
-                // 租約上限（32 把）吃光並洗爆使用者的 log。
-                DropStaleLease(lease, resetProbeCooldown: false);
-                WriteLegacy(tolerance);
+                AcquireAndApply(now, tolerance, acquireFailedLog: null);
                 return;
             }
 
@@ -228,19 +214,7 @@ namespace AutoDuty.IPC
                 _nextProbeAt = 0;
             }
 
-            var fresh = TryAcquire(now);
-            if (fresh == Guid.Empty)
-            {
-                Svc.Log.Information("[AutoDuty] 重新取得 vnavmesh 路徑容許值租約失敗，退回舊的 Path.SetTolerance 寫入。");
-                WriteLegacy(desired);
-                return;
-            }
-
-            if (VNavmeshExtraIPC.Path_SetLeasedTolerance(fresh, desired))
-                return;
-
-            DropStaleLease(fresh, resetProbeCooldown: false);
-            WriteLegacy(desired);
+            AcquireAndApply(now, desired, "[AutoDuty] 重新取得 vnavmesh 路徑容許值租約失敗，退回舊的 Path.SetTolerance 寫入。");
         }
 
         /// <summary>
@@ -288,6 +262,28 @@ namespace AutoDuty.IPC
 
             Svc.Log.Information($"[AutoDuty] 已向 vnavmesh 取得路徑容許值租約 {lease}（{LeaseMilliseconds} 毫秒）。");
             return lease;
+        }
+
+        /// <summary>取一把新租約並押上 <paramref name="tolerance"/>；取不到（先寫 <paramref name="acquireFailedLog"/>，null＝不寫）或剛拿到就套不上，都退回舊路徑。</summary>
+        private static void AcquireAndApply(long now, float tolerance, string? acquireFailedLog)
+        {
+            Guid lease = TryAcquire(now);
+            if (lease == Guid.Empty)
+            {
+                if (acquireFailedLog != null)
+                    Svc.Log.Information(acquireFailedLog);
+                WriteLegacy(tolerance);
+                return;
+            }
+
+            if (VNavmeshExtraIPC.Path_SetLeasedTolerance(lease, tolerance))
+                return;
+
+            // 剛拿到就套不上（幾乎不可能）。🔴 這裡刻意不重設重探冷卻，
+            // 否則會變成「取得 → 套不上 → 立刻再取得」的每幀迴圈，把 vnavmesh 的
+            // 租約上限（32 把）吃光並洗爆使用者的 log。
+            DropStaleLease(lease, resetProbeCooldown: false);
+            WriteLegacy(tolerance);
         }
 
         /// <summary>手上這把已經是廢的：丟掉本地狀態，不對提供端送 Release。</summary>
